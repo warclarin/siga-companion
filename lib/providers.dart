@@ -2,11 +2,13 @@ import 'dart:async';
 
 import 'package:flutter/widgets.dart' show AppLifecycleListener;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:material_ui/material_ui.dart' show ThemeMode;
 
 import 'data/accounts_store.dart';
 import 'data/bills_store.dart';
 import 'data/models/bill.dart';
 import 'data/models/saved_account.dart';
+import 'data/theme_store.dart';
 
 /// Overridden in tests to fix the current time.
 final clockProvider = Provider<DateTime Function()>((ref) => DateTime.now);
@@ -35,6 +37,22 @@ final accountsProvider =
 final billsProvider = AsyncNotifierProvider<BillsNotifier, List<Bill>>(
   BillsNotifier.new,
 );
+
+final themeModeProvider = AsyncNotifierProvider<ThemeModeNotifier, ThemeMode>(
+  ThemeModeNotifier.new,
+);
+
+class ThemeModeNotifier extends AsyncNotifier<ThemeMode> {
+  final _store = ThemeStore();
+
+  @override
+  Future<ThemeMode> build() => _store.load();
+
+  Future<void> choose(ThemeMode mode) async {
+    await _store.save(mode);
+    state = AsyncData(mode);
+  }
+}
 
 /// A list that is saved on every change. Changes run one at a time, so two
 /// made together cannot overwrite each other. Nothing is written when the

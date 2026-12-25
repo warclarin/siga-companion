@@ -6,6 +6,7 @@ import '../../core/widgets/async_view.dart';
 import '../../core/widgets/surfaces.dart';
 import '../../data/models/saved_account.dart';
 import '../../providers.dart';
+import '../settings/settings_screen.dart';
 import 'account_card.dart';
 import 'accounts_hero.dart';
 import 'add_account_screen.dart';
@@ -17,7 +18,20 @@ class HomeScreen extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final accounts = ref.watch(accountsProvider);
     return Scaffold(
-      appBar: AppBar(title: const Text('SIGA Companion')),
+      appBar: AppBar(
+        title: const Text('SIGA Companion'),
+        actions: [
+          IconButton(
+            tooltip: 'Settings',
+            icon: const Icon(Icons.settings_outlined),
+            onPressed: () => Navigator.push(
+              context,
+              MaterialPageRoute<void>(builder: (_) => const SettingsScreen()),
+            ),
+          ),
+          const SizedBox(width: Gap.xs),
+        ],
+      ),
       // Centres short content, and scrolls anything taller than the screen.
       body: CustomScrollView(
         slivers: [

@@ -2,10 +2,22 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'app.dart';
+import 'providers.dart';
 
-void main() {
+Future<void> main() async {
+  WidgetsFlutterBinding.ensureInitialized();
+  // Errors show a "Try again" button instead of retrying silently.
+  final container = ProviderContainer(retry: (_, _) => null);
+  try {
+    // Loaded first, so the app does not open in the wrong theme for a moment.
+    await container.read(themeModeProvider.future);
+  } catch (_) {
+    // The app follows the phone's theme instead.
+  }
   runApp(
-    // Errors show a "Try again" button instead of retrying silently.
-    ProviderScope(retry: (_, _) => null, child: const SigaCompanionApp()),
+    UncontrolledProviderScope(
+      container: container,
+      child: const SigaCompanionApp(),
+    ),
   );
 }
