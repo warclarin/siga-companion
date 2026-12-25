@@ -3,6 +3,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:siga_companion/app.dart';
+import 'package:siga_companion/core/widgets/app_logo.dart';
 import 'package:siga_companion/data/accounts_store.dart';
 import 'package:siga_companion/data/bills_store.dart';
 import 'package:siga_companion/data/models/saved_account.dart';
@@ -50,6 +51,7 @@ void main() {
 
   testWidgets('empty state invites adding the first account', (tester) async {
     await pumpApp(tester);
+    expect(find.byType(AppLogo), findsOneWidget);
     expect(find.text('SIGA Companion'), findsOneWidget);
     expect(find.text('No accounts yet'), findsOneWidget);
     expect(find.textContaining('₱'), findsNothing);

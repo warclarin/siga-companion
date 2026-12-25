@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../core/format.dart';
 import '../../core/theme.dart';
+import '../../core/widgets/app_logo.dart';
 import '../../core/widgets/async_view.dart';
 import '../../core/widgets/surfaces.dart';
 import '../../data/models/saved_account.dart';
@@ -48,7 +49,7 @@ class HomeScreen extends ConsumerWidget {
               builder: (accounts) => accounts.isEmpty
                   ? const Center(
                       child: EmptyState(
-                        icon: Icons.home_outlined,
+                        image: AppLogo(size: 96),
                         title: 'No accounts yet',
                         message:
                             'Add your first account to keep track of its '

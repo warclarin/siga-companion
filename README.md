@@ -14,5 +14,8 @@ You type in everything yourself. It is stored on your device, and the app
 makes no network requests. Your phone's own backup may include it. Without a
 backup, uninstalling the app or clearing its data deletes your bills.
 
+The logo is drawn in `lib/core/widgets/app_logo.dart`. After changing it, run
+`flutter test tool/generate_icons.dart` to remake the app icons.
+
 See the [design](docs/superpowers/specs/2026-12-25-bill-manager-redesign-design.md)
 for scope and decisions, and [docs/plan.md](docs/plan.md) for the history.

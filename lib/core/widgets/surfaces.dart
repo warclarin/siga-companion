@@ -281,13 +281,17 @@ class UnofficialNote extends StatelessWidget {
 class EmptyState extends StatelessWidget {
   const EmptyState({
     super.key,
-    required this.icon,
+    this.icon,
+    this.image,
     required this.title,
     required this.message,
     this.tone = Tone.accent,
-  });
+  }) : assert((icon == null) != (image == null), 'Give an icon or an image');
 
-  final IconData icon;
+  final IconData? icon;
+
+  /// Shown in place of an icon.
+  final Widget? image;
   final String title;
   final String message;
   final Tone tone;
@@ -300,12 +304,13 @@ class EmptyState extends StatelessWidget {
       child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
-          IconTile(
-            icon,
-            tone: tone,
-            color: tone == Tone.accent ? brandOrange : null,
-            size: 72,
-          ),
+          image ??
+              IconTile(
+                icon!,
+                tone: tone,
+                color: tone == Tone.accent ? brandOrange : null,
+                size: 72,
+              ),
           const SizedBox(height: Gap.lg),
           Text(title, style: text.titleLarge, textAlign: TextAlign.center),
           const SizedBox(height: Gap.sm),
