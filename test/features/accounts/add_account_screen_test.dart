@@ -297,4 +297,14 @@ void main() {
       );
     });
   });
+
+  testWidgets('the account number is typed on a number pad', (tester) async {
+    await pumpApp(tester, screen: const AddAccountScreen());
+    await tester.tap(find.byType(TextFormField).last);
+    await tester.pump();
+    expect(
+      tester.testTextInput.setClientArgs?['inputType'],
+      containsPair('name', 'TextInputType.number'),
+    );
+  });
 }

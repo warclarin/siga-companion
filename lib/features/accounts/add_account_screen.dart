@@ -155,8 +155,7 @@ class _AddAccountScreenState extends ConsumerState<AddAccountScreen> {
                       controller: _number,
                       focusNode: _numberFocus,
                       enabled: !_saving,
-                      autocorrect: false,
-                      enableSuggestions: false,
+                      keyboardType: TextInputType.number,
                       textInputAction: TextInputAction.done,
                       decoration: const InputDecoration(
                         labelText: 'Account number (optional)',
