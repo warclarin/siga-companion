@@ -30,6 +30,8 @@ class _MonthDialog extends StatefulWidget {
   State<_MonthDialog> createState() => _MonthDialogState();
 }
 
+const _columns = 4;
+
 class _MonthDialogState extends State<_MonthDialog> {
   late int _year = widget.initial.year;
 
@@ -41,10 +43,35 @@ class _MonthDialogState extends State<_MonthDialog> {
         : () => setState(() => _year = year),
   );
 
+  Widget _month(DateTime month) {
+    final scheme = Theme.of(context).colorScheme;
+    final selected = month == widget.initial;
+    return MergeSemantics(
+      child: Semantics(
+        selected: selected,
+        child: TextButton(
+          onPressed: () => Navigator.pop(context, month),
+          style: TextButton.styleFrom(
+            padding: const EdgeInsets.symmetric(horizontal: Gap.xs),
+            foregroundColor: selected ? scheme.onPrimary : scheme.onSurface,
+            backgroundColor: selected ? scheme.primary : null,
+            side: selected ? null : BorderSide(color: scheme.outlineVariant),
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(Corner.sm),
+            ),
+          ),
+          child: FittedBox(
+            fit: BoxFit.scaleDown,
+            child: Text(monthNames[month.month - 1]),
+          ),
+        ),
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final scheme = theme.colorScheme;
     return AlertDialog(
       scrollable: true,
       insetPadding: const EdgeInsets.all(Gap.md),
@@ -68,28 +95,17 @@ class _MonthDialogState extends State<_MonthDialog> {
             ],
           ),
           const SizedBox(height: Gap.sm),
-          Wrap(
-            alignment: WrapAlignment.center,
-            spacing: Gap.sm,
-            runSpacing: Gap.xs,
-            children: [
-              for (final (i, name) in monthNames.indexed)
-                ChoiceChip(
-                  label: Text(name),
-                  selected: widget.initial == DateTime(_year, i + 1),
-                  onSelected: (_) =>
-                      Navigator.pop(context, DateTime(_year, i + 1)),
-                  materialTapTargetSize: MaterialTapTargetSize.padded,
-                  labelStyle: theme.textTheme.labelMedium,
-                  backgroundColor: scheme.surfaceContainerLowest,
-                  selectedColor: scheme.primaryContainer,
-                  side: BorderSide(color: scheme.outlineVariant),
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(Corner.sm),
-                  ),
-                ),
-            ],
-          ),
+          for (var first = 0; first < monthNames.length; first += _columns)
+            Padding(
+              padding: const EdgeInsets.only(top: Gap.sm),
+              child: Row(
+                spacing: Gap.sm,
+                children: [
+                  for (var i = first; i < first + _columns; i++)
+                    Expanded(child: _month(DateTime(_year, i + 1))),
+                ],
+              ),
+            ),
         ],
       ),
       actions: [

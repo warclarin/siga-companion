@@ -30,7 +30,7 @@ class AccountsHero extends ConsumerWidget {
     if (bills.isEmpty) {
       content = const _NoBills();
     } else if (unpaid == 0) {
-      content = const _AllPaid();
+      content = const AllPaidUp();
     } else {
       content = _Owed(
         total: ref.watch(totalDueProvider).requireValue,
@@ -85,22 +85,6 @@ class _NoBills extends StatelessWidget {
       AmountText('No bills yet'),
       SizedBox(height: Gap.xs),
       Text('Add your first bill to see what is due.'),
-    ],
-  );
-}
-
-class _AllPaid extends StatelessWidget {
-  const _AllPaid();
-
-  @override
-  Widget build(BuildContext context) => const Column(
-    crossAxisAlignment: CrossAxisAlignment.stretch,
-    children: [
-      Align(alignment: AlignmentDirectional.centerStart, child: SuccessMark()),
-      SizedBox(height: 12),
-      AmountText('All paid up'),
-      SizedBox(height: Gap.xs),
-      Text('Nothing to pay. Enjoy your day!'),
     ],
   );
 }

@@ -69,6 +69,16 @@ void main() {
     expect(_brightness(tester), Brightness.light);
   });
 
+  testWidgets('says that the app is unofficial', (tester) async {
+    await pumpApp(tester, accounts: const [home]);
+    await _openSettings(tester);
+    await tester.scrollUntilVisible(find.textContaining('Unofficial'), 100);
+    expect(
+      find.text('Unofficial app. Works without internet.'),
+      findsOneWidget,
+    );
+  });
+
   testWidgets('fits a 320 px screen at 2x text, with large tap targets', (
     tester,
   ) async {

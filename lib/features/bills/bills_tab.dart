@@ -170,7 +170,7 @@ class _BillList extends StatelessWidget {
         children: [
           HeroPanel(
             child: unpaid.isEmpty
-                ? const _PaidHero()
+                ? const AllPaidUp()
                 : _UnpaidHero(unpaid: unpaid, today: today),
           ),
           for (final (title, group) in [
@@ -232,31 +232,6 @@ class _UnpaidHero extends StatelessWidget {
           const SizedBox(height: Gap.sm),
           Text(due, style: text.titleMedium),
         ],
-      ],
-    );
-  }
-}
-
-class _PaidHero extends StatelessWidget {
-  const _PaidHero();
-
-  @override
-  Widget build(BuildContext context) {
-    final text = Theme.of(context).textTheme;
-    return Column(
-      children: [
-        const SuccessMark(),
-        const SizedBox(height: Gap.md),
-        Text(
-          'All paid up',
-          style: text.displaySmall,
-          textAlign: TextAlign.center,
-        ),
-        const SizedBox(height: Gap.xs),
-        const Text(
-          'You have nothing to pay right now.',
-          textAlign: TextAlign.center,
-        ),
       ],
     );
   }

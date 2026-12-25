@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:siga_companion/core/format.dart';
 import 'package:siga_companion/core/theme.dart';
 import 'package:siga_companion/data/bills_store.dart';
 import 'package:siga_companion/data/models/bill.dart';
@@ -62,7 +63,7 @@ Future<void> _save(WidgetTester tester) async {
 
 Future<void> _pickMonth(WidgetTester tester, String month) async {
   await _tap(tester, _picker('Month'));
-  await _tap(tester, find.widgetWithText(ChoiceChip, month));
+  await _tap(tester, find.widgetWithText(TextButton, month));
 }
 
 Future<void> _pickDay(WidgetTester tester, String label, String day) async {
@@ -176,6 +177,34 @@ void main() {
     expect(find.text('Dec 2025'), findsOneWidget);
   });
 
+  testWidgets('the months form an even grid, with the current one marked', (
+    tester,
+  ) async {
+    final semantics = tester.ensureSemantics();
+    await _openAdd(tester);
+    await _tap(tester, _picker('Month'));
+    final cells = [
+      for (final month in monthNames)
+        tester.getRect(find.widgetWithText(TextButton, month)),
+    ];
+    for (final (i, cell) in cells.indexed) {
+      expect(cell.size, cells.first.size);
+      expect(cell.left, moreOrLessEquals(cells[i % 4].left));
+      expect(cell.top, moreOrLessEquals(cells[i - i % 4].top));
+    }
+    expect(
+      tester.getSemantics(find.widgetWithText(TextButton, 'Dec')),
+      isSemantics(isSelected: true, isButton: true),
+    );
+    expect(
+      tester.getSemantics(find.widgetWithText(TextButton, 'Nov')),
+      isSemantics(isSelected: false, isButton: true),
+    );
+    await expectLater(tester, meetsGuideline(textContrastGuideline));
+    await expectLater(tester, meetsGuideline(androidTapTargetGuideline));
+    semantics.dispose();
+  });
+
   testWidgets('the month dialog can change the year, or be cancelled', (
     tester,
   ) async {
@@ -184,7 +213,7 @@ void main() {
     await _tap(tester, find.byTooltip('Previous year'));
     await _tap(tester, find.byTooltip('Previous year'));
     await _tap(tester, find.byTooltip('Next year'));
-    await _tap(tester, find.widgetWithText(ChoiceChip, 'Mar'));
+    await _tap(tester, find.widgetWithText(TextButton, 'Mar'));
     expect(find.text('Mar 2025'), findsOneWidget);
 
     await _tap(tester, _picker('Month'));

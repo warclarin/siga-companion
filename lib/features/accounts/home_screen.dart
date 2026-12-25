@@ -145,7 +145,6 @@ class _BottomBar extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
     final accounts = this.accounts;
     // A bill needs an account to go to.
     final needsAccount = accounts != null && accounts.isEmpty;
@@ -163,12 +162,11 @@ class _BottomBar extends StatelessWidget {
             icon: const Icon(Icons.add),
             label: Text(needsAccount ? 'Add account' : 'Add bill'),
           ),
-          const SizedBox(height: Gap.sm),
-          Text(
-            'Unofficial app. Works without internet.',
-            style: theme.textTheme.bodySmall,
-            textAlign: TextAlign.center,
-          ),
+          // New users should know at once. Later it is in the settings.
+          if (needsAccount) ...const [
+            SizedBox(height: Gap.sm),
+            UnofficialNote(),
+          ],
         ],
       ),
     );

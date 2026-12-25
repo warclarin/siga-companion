@@ -167,6 +167,11 @@ void main() {
     });
   });
 
+  testWidgets('with accounts, the bar is only for Add bill', (tester) async {
+    await pumpApp(tester, accounts: const [home]);
+    expect(find.textContaining('Unofficial'), findsNothing);
+  });
+
   testWidgets('each card shows its unpaid total and status', (tester) async {
     useTallScreen(tester);
     await pumpApp(

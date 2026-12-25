@@ -46,6 +46,8 @@ class SettingsScreen extends ConsumerWidget {
               ),
             ),
           ),
+          const SizedBox(height: Gap.lg),
+          const UnofficialNote(),
         ],
       ),
     ),

@@ -29,6 +29,24 @@ Future<void> _addBill(
 }
 
 void main() {
+  testWidgets('"All paid up" looks the same on Home and in the account', (
+    tester,
+  ) async {
+    await pumpApp(
+      tester,
+      accounts: const [home],
+      bills: [bill('1', period: DateTime(2026, 12), paid: true)],
+    );
+    (double, double) lefts() => (
+      tester.getTopLeft(find.text('All paid up')).dx,
+      tester.getTopLeft(find.byType(SuccessMark)).dx,
+    );
+    final onHome = lefts();
+    await _tap(tester, find.text('Home'));
+    expect(lefts(), onHome);
+    expect(onHome.$1, onHome.$2);
+  });
+
   testWidgets('from an empty app to a paid bill and a usage chart', (
     tester,
   ) async {

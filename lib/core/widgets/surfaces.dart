@@ -265,6 +265,18 @@ class SectionHeader extends StatelessWidget {
   }
 }
 
+/// This app has no tie to any electric cooperative, and says so.
+class UnofficialNote extends StatelessWidget {
+  const UnofficialNote({super.key});
+
+  @override
+  Widget build(BuildContext context) => Text(
+    'Unofficial app. Works without internet.',
+    style: Theme.of(context).textTheme.bodySmall,
+    textAlign: TextAlign.center,
+  );
+}
+
 /// Says why a list is empty and what happens next.
 class EmptyState extends StatelessWidget {
   const EmptyState({
@@ -381,6 +393,23 @@ class SuccessMark extends StatelessWidget {
       child: icon,
     );
   }
+}
+
+/// What a [HeroPanel] says when there is nothing left to pay.
+class AllPaidUp extends StatelessWidget {
+  const AllPaidUp({super.key});
+
+  @override
+  Widget build(BuildContext context) => const Column(
+    crossAxisAlignment: CrossAxisAlignment.stretch,
+    children: [
+      Align(alignment: AlignmentDirectional.centerStart, child: SuccessMark()),
+      SizedBox(height: 12),
+      AmountText('All paid up'),
+      SizedBox(height: Gap.xs),
+      Text('Nothing to pay. Enjoy your day!'),
+    ],
+  );
 }
 
 /// Says why a form could not be saved. Read out as soon as it appears.
