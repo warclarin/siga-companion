@@ -29,10 +29,14 @@ class SavedList {
 
   Future<void> save(Iterable<Map<String, dynamic>> items) async {
     final prefs = await SharedPreferences.getInstance();
-    final saved = await prefs.setString(
-      key,
-      jsonEncode({'version': version, 'items': items.toList()}),
-    );
+    final data = jsonEncode({'version': version, 'items': items.toList()});
+    var saved = false;
+    try {
+      saved = await prefs.setString(key, data);
+    } finally {
+      // It keeps the new data in memory even when the write fails.
+      if (!saved) await prefs.reload();
+    }
     if (!saved) throw Exception('Could not write $key.');
   }
 }

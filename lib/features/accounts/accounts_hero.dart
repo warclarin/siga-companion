@@ -17,13 +17,13 @@ class AccountsHero extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final now = ref.watch(clockProvider)();
+    final today = ref.watch(todayProvider);
     final bills = [
       for (final account in accounts)
         ...ref.watch(billsForAccountProvider(account.id)).requireValue,
     ];
     final unpaid = bills.where((bill) => !bill.paid).length;
-    final overdue = bills.where((bill) => isOverdue(bill, now)).length;
+    final overdue = bills.where((bill) => isOverdue(bill, today)).length;
 
     final Widget content;
     if (bills.isEmpty) {

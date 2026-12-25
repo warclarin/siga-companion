@@ -2,6 +2,9 @@ import 'dart:convert';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+// Comes with shared_preferences.
+// ignore: depend_on_referenced_packages
+import 'package:shared_preferences_platform_interface/shared_preferences_platform_interface.dart';
 import 'package:siga_companion/data/accounts_store.dart';
 import 'package:siga_companion/data/bills_store.dart';
 import 'package:siga_companion/data/models/bill.dart';
@@ -61,4 +64,43 @@ void main() {
     final prefs = await SharedPreferences.getInstance();
     expect(prefs.getString('saved_bills'), newer);
   });
+
+  test('a write the device refuses is reported', () async {
+    _useFullDisk({});
+    await expectLater(BillsStore().save([bill]), throwsException);
+    expect(await BillsStore().load(), isEmpty);
+  });
+
+  test('an id that could not be written is written on the next try', () async {
+    final disk = _useFullDisk({
+      'flutter.saved_accounts': jsonEncode([
+        {'accountNumber': '1', 'nickname': 'Home'},
+      ]),
+    });
+    await expectLater(AccountsStore().load(), throwsException);
+    final account = (await AccountsStore().load()).single;
+    final onDisk = (await disk.getAll())['flutter.saved_accounts'];
+    expect(onDisk, contains(account.id));
+  });
+}
+
+/// Refuses the first write.
+class _FullDisk extends InMemorySharedPreferencesStore {
+  _FullDisk(super.data) : super.withData();
+
+  bool _full = true;
+
+  @override
+  Future<bool> setValue(String valueType, String key, Object value) async {
+    if (_full) {
+      _full = false;
+      return false;
+    }
+    return super.setValue(valueType, key, value);
+  }
+}
+
+_FullDisk _useFullDisk(Map<String, Object> data) {
+  SharedPreferences.setMockInitialValues({});
+  return SharedPreferencesStorePlatform.instance = _FullDisk(data);
 }

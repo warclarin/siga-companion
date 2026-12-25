@@ -1,3 +1,6 @@
+import 'dart:async';
+
+import 'package:flutter/widgets.dart' show AppLifecycleListener;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'data/accounts_store.dart';
@@ -7,6 +10,18 @@ import 'data/models/saved_account.dart';
 
 /// Overridden in tests to fix the current time.
 final clockProvider = Provider<DateTime Function()>((ref) => DateTime.now);
+
+/// Today, without the time. Moves on at midnight, and when the app is reopened,
+/// as timers can stand still in the background.
+final todayProvider = Provider<DateTime>((ref) {
+  final now = ref.watch(clockProvider)();
+  final midnight = DateTime(now.year, now.month, now.day + 1);
+  final timer = Timer(midnight.difference(now), ref.invalidateSelf);
+  final listener = AppLifecycleListener(onResume: ref.invalidateSelf);
+  ref.onDispose(timer.cancel);
+  ref.onDispose(listener.dispose);
+  return DateTime(now.year, now.month, now.day);
+});
 
 final accountsStoreProvider = Provider<AccountsStore>((ref) => AccountsStore());
 

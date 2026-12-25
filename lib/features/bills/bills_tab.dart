@@ -39,13 +39,13 @@ class BillsTab extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final bills = ref.watch(billsForAccountProvider(accountId));
-    final now = ref.watch(clockProvider)();
+    final today = ref.watch(todayProvider);
     // A row is gone as soon as its bill changes group, so its actions use this
     // widget's context and ref.
     BillRow row(Bill bill) => BillRow(
       key: ValueKey(bill.id),
       bill: bill,
-      overdue: isOverdue(bill, now),
+      overdue: isOverdue(bill, today),
       onEdit: () => _openForm(context, bill),
       onSetPaid: (paid) => saveOrWarn(
         context,
@@ -73,7 +73,7 @@ class BillsTab extends ConsumerWidget {
                       ),
                     ),
                   )
-                : _BillList(bills: bills, now: now, row: row),
+                : _BillList(bills: bills, today: today, row: row),
           ),
         ),
         BottomActionBar(
@@ -92,11 +92,15 @@ class BillsTab extends ConsumerWidget {
 }
 
 class _BillList extends StatelessWidget {
-  const _BillList({required this.bills, required this.now, required this.row});
+  const _BillList({
+    required this.bills,
+    required this.today,
+    required this.row,
+  });
 
   /// Not empty.
   final List<Bill> bills;
-  final DateTime now;
+  final DateTime today;
   final Widget Function(Bill bill) row;
 
   @override
@@ -118,7 +122,7 @@ class _BillList extends StatelessWidget {
           HeroPanel(
             child: unpaid.isEmpty
                 ? const _PaidHero()
-                : _UnpaidHero(unpaid: unpaid, now: now),
+                : _UnpaidHero(unpaid: unpaid, today: today),
           ),
           for (final (title, group) in [
             ('Unpaid bills', unpaid),
@@ -147,10 +151,10 @@ class _BillList extends StatelessWidget {
 }
 
 class _UnpaidHero extends StatelessWidget {
-  const _UnpaidHero({required this.unpaid, required this.now});
+  const _UnpaidHero({required this.unpaid, required this.today});
 
   final List<Bill> unpaid;
-  final DateTime now;
+  final DateTime today;
 
   /// The earliest due date in words, or null when no bill has one.
   String? get _due {
@@ -158,14 +162,14 @@ class _UnpaidHero extends StatelessWidget {
     if (dates.isEmpty) return null;
     final date = dates.first;
     return '${unpaid.length == 1 ? 'Due' : 'Next due'} '
-        '${DateUtils.isSameDay(date, now) ? 'today' : formatDate(date)}';
+        '${DateUtils.isSameDay(date, today) ? 'today' : formatDate(date)}';
   }
 
   @override
   Widget build(BuildContext context) {
     final text = Theme.of(context).textTheme;
     final total = unpaid.fold(0.0, (sum, bill) => sum + bill.amount);
-    final overdue = unpaid.where((bill) => isOverdue(bill, now)).length;
+    final overdue = unpaid.where((bill) => isOverdue(bill, today)).length;
     final due = _due;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,

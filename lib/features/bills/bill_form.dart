@@ -122,8 +122,14 @@ class _BillFormState extends ConsumerState<BillForm> {
       _saving = true;
       _error = null;
     });
+    final messenger = ScaffoldMessenger.of(context);
     final error = await _saveBill();
-    if (!mounted || !_isCurrent) return;
+    if (!mounted || !_isCurrent) {
+      if (error != null) {
+        messenger.showSnackBar(SnackBar(content: Text(error)));
+      }
+      return;
+    }
     if (error == null) {
       Navigator.pop(context);
       return;
@@ -249,7 +255,9 @@ class _BillFormState extends ConsumerState<BillForm> {
                       value: _paid,
                       onChanged: (paid) => _change(() {
                         _paid = paid;
-                        _paidDate = paid ? _today : null;
+                        _paidDate = paid
+                            ? widget.bill?.paidDate ?? _today
+                            : null;
                       }),
                     ),
                     if (_paid)

@@ -50,6 +50,7 @@ Future<void> pumpApp(
   String? rawBills,
   Widget? screen,
   Brightness brightness = Brightness.light,
+  DateTime Function()? clock,
 }) async {
   String encode(List<Map<String, dynamic>> items) =>
       jsonEncode({'version': 1, 'items': items});
@@ -60,7 +61,7 @@ Future<void> pumpApp(
   await tester.pumpWidget(
     ProviderScope(
       retry: (_, _) => null,
-      overrides: [clockProvider.overrideWithValue(() => testNow)],
+      overrides: [clockProvider.overrideWithValue(clock ?? () => testNow)],
       child: screen == null
           ? const SigaCompanionApp()
           : MaterialApp(theme: buildTheme(brightness), home: screen),

@@ -307,4 +307,25 @@ void main() {
       expect(find.byType(AlertDialog), findsNothing);
     });
   });
+
+  testWidgets('a second account can be saved straight after the first', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(360, 740);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    await pumpApp(tester);
+    for (final nickname in ['Home', 'Farm']) {
+      await tester.tap(find.text('Add account'));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 600));
+      await tester.enterText(find.byType(TextFormField).first, nickname);
+      expect(find.text('Save account').hitTestable(), findsOneWidget);
+      await tester.tap(find.text('Save account'));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 600));
+    }
+    await tester.pumpAndSettle();
+    expect(find.text('Farm'), findsOneWidget);
+  });
 }

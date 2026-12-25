@@ -406,4 +406,29 @@ void main() {
     await _tap(tester, _picker('Due date'));
     await _tap(tester, find.text('Cancel'));
   });
+
+  testWidgets('says when a save fails after leaving', (tester) async {
+    final gate = Completer<void>();
+    await _pumpWithStore(tester, _TestStore(gate: gate));
+    await tester.enterText(_field('Amount'), '100');
+    await tester.tap(find.text('Save bill'));
+    await tester.pump();
+    await tester.tap(find.byType(BackButton));
+    await tester.pumpAndSettle();
+    gate.completeError(Exception('disk full'));
+    await tester.pumpAndSettle();
+    expect(
+      find.text('The bill could not be saved. Please try again.'),
+      findsOneWidget,
+    );
+  });
+
+  testWidgets('turning paid off and on again keeps the paid date', (
+    tester,
+  ) async {
+    await _openEdit(tester, _december.markPaid(DateTime(2026, 12, 2)));
+    await _tap(tester, find.byType(Switch));
+    await _tap(tester, find.byType(Switch));
+    expect(find.text('Dec 2, 2026'), findsOneWidget);
+  });
 }

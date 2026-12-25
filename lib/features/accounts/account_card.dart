@@ -115,7 +115,7 @@ class AccountCard extends ConsumerWidget {
                         AmountText(formatPeso(total), style: text.titleLarge),
                       ],
                     ),
-                  _statusPill(bills, ref.watch(clockProvider)()),
+                  _statusPill(bills, ref.watch(todayProvider)),
                 ],
               ),
             ),
@@ -126,14 +126,14 @@ class AccountCard extends ConsumerWidget {
   }
 }
 
-StatusPill _statusPill(List<Bill> bills, DateTime now) {
+StatusPill _statusPill(List<Bill> bills, DateTime today) {
   if (bills.isEmpty) {
     return const StatusPill(
       label: 'No bills yet',
       icon: Icons.receipt_long_outlined,
     );
   }
-  final overdue = bills.where((bill) => isOverdue(bill, now)).length;
+  final overdue = bills.where((bill) => isOverdue(bill, today)).length;
   if (overdue > 0) {
     return StatusPill(
       label: '$overdue ${overdue == 1 ? 'bill' : 'bills'} overdue',

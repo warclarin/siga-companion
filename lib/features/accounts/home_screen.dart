@@ -101,10 +101,16 @@ class _BottomBar extends StatelessWidget {
                     backgroundColor: scheme.primaryContainer,
                     foregroundColor: scheme.onPrimaryContainer,
                   ),
-            onPressed: () => Navigator.push(
-              context,
-              MaterialPageRoute<void>(builder: (_) => const AddAccountScreen()),
-            ),
+            onPressed: () {
+              // "Home added" would cover the next screen's button.
+              ScaffoldMessenger.of(context).clearSnackBars();
+              Navigator.push(
+                context,
+                MaterialPageRoute<void>(
+                  builder: (_) => const AddAccountScreen(),
+                ),
+              );
+            },
             icon: const Icon(Icons.add),
             label: const Text('Add account'),
           ),
