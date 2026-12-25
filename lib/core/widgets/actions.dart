@@ -1,0 +1,45 @@
+import 'package:material_ui/material_ui.dart';
+
+/// Asks before something is deleted. True only if the user chose [action].
+Future<bool> confirmRemoval(
+  BuildContext context, {
+  required String title,
+  required String message,
+  String action = 'Delete',
+}) async {
+  final confirmed = await showDialog<bool>(
+    context: context,
+    builder: (context) => AlertDialog(
+      scrollable: true,
+      title: Text(title),
+      content: Text(message),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.pop(context, false),
+          child: const Text('Cancel'),
+        ),
+        FilledButton(
+          style: FilledButton.styleFrom(minimumSize: const Size(64, 48)),
+          onPressed: () => Navigator.pop(context, true),
+          child: Text(action),
+        ),
+      ],
+    ),
+  );
+  return confirmed ?? false;
+}
+
+/// Runs [change] and says so if it could not be saved.
+Future<void> saveOrWarn(
+  BuildContext context,
+  Future<void> Function() change,
+) async {
+  final messenger = ScaffoldMessenger.of(context);
+  try {
+    await change();
+  } catch (_) {
+    messenger.showSnackBar(
+      const SnackBar(content: Text('The change could not be saved.')),
+    );
+  }
+}

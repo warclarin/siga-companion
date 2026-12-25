@@ -1,0 +1,106 @@
+import '../../core/format.dart';
+
+/// One month's electric bill, typed in by the user.
+class Bill {
+  Bill({
+    required this.id,
+    required this.accountId,
+    required DateTime period,
+    required this.amount,
+    this.dueDate,
+    this.kwh,
+    this.paid = false,
+    this.paidDate,
+    this.note = '',
+  }) : period = DateTime(period.year, period.month);
+
+  /// Throws [FormatException] when something a bill cannot do without is
+  /// missing, so damaged data is reported instead of quietly changed.
+  factory Bill.fromJson(Map<String, dynamic> json) => switch (json) {
+    {
+      'id': final String id,
+      'accountId': final String accountId,
+      'period': final String period,
+      'amount': final num amount,
+    } =>
+      Bill(
+        id: id,
+        accountId: accountId,
+        period: DateTime.parse('$period-01'),
+        amount: amount.toDouble(),
+        dueDate: _readDay(json['dueDate']),
+        kwh: (json['kwh'] as num?)?.toDouble(),
+        paid: json['paid'] == true,
+        paidDate: _readDay(json['paidDate']),
+        note: json['note'] as String? ?? '',
+      ),
+    _ => throw const FormatException('A saved bill is damaged.'),
+  };
+
+  final String id;
+  final String accountId;
+
+  /// The first day of the billing month.
+  final DateTime period;
+  final double amount;
+  final DateTime? dueDate;
+  final double? kwh;
+  final bool paid;
+  final DateTime? paidDate;
+  final String note;
+
+  String get periodLabel => formatMonth(period);
+
+  /// What each kWh came to, with every charge on the bill included. Null
+  /// without usage to divide by.
+  double? get costPerKwh => switch (kwh) {
+    final kwh? when kwh > 0 => amount / kwh,
+    _ => null,
+  };
+
+  Bill markPaid(DateTime date) =>
+      _withPayment(true, DateTime(date.year, date.month, date.day));
+
+  Bill markUnpaid() => _withPayment(false, null);
+
+  Bill _withPayment(bool paid, DateTime? paidDate) => Bill(
+    id: id,
+    accountId: accountId,
+    period: period,
+    amount: amount,
+    dueDate: dueDate,
+    kwh: kwh,
+    paid: paid,
+    paidDate: paidDate,
+    note: note,
+  );
+
+  Map<String, dynamic> toJson() => {
+    'id': id,
+    'accountId': accountId,
+    'period': _day(period)!.substring(0, 7),
+    'amount': amount,
+    'dueDate': _day(dueDate),
+    'kwh': kwh,
+    'paid': paid,
+    'paidDate': _day(paidDate),
+    'note': note,
+  };
+}
+
+DateTime? _readDay(Object? value) =>
+    value is String ? DateTime.tryParse(value) : null;
+
+String? _day(DateTime? date) => date?.toIso8601String().substring(0, 10);
+
+/// True from the day after the due date. A bill without a due date is never
+/// overdue.
+bool isOverdue(Bill bill, DateTime now) {
+  final due = bill.dueDate;
+  if (bill.paid || due == null) return false;
+  return DateTime(
+    now.year,
+    now.month,
+    now.day,
+  ).isAfter(DateTime(due.year, due.month, due.day));
+}

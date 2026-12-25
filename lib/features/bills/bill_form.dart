@@ -1,0 +1,324 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:material_ui/material_ui.dart';
+
+import '../../core/format.dart';
+import '../../core/theme.dart';
+import '../../core/widgets/surfaces.dart';
+import '../../data/models/bill.dart';
+import '../../data/models/new_id.dart';
+import '../../providers.dart';
+import 'month_dialog.dart';
+import 'number_input.dart';
+
+final _firstDate = DateTime(2000);
+final _lastDate = DateTime(2100, 12, 31);
+
+/// Adds a bill to an account, or edits [bill] if one is given.
+class BillForm extends ConsumerStatefulWidget {
+  const BillForm({super.key, required this.accountId, this.bill});
+
+  final String accountId;
+  final Bill? bill;
+
+  @override
+  ConsumerState<BillForm> createState() => _BillFormState();
+}
+
+class _BillFormState extends ConsumerState<BillForm> {
+  final _formKey = GlobalKey<FormState>();
+  final _errorKey = GlobalKey();
+  late final _amount = TextEditingController(text: _text(widget.bill?.amount));
+  late final _kwh = TextEditingController(text: _text(widget.bill?.kwh));
+  late final _note = TextEditingController(text: widget.bill?.note);
+  late DateTime _period = widget.bill?.period ?? _latestFreeMonth();
+  late DateTime? _dueDate = widget.bill?.dueDate;
+  late bool _paid = widget.bill?.paid ?? false;
+  late DateTime? _paidDate = widget.bill?.paidDate;
+  bool _saving = false;
+  String? _error;
+
+  static String _text(double? number) =>
+      number == null ? '' : numberText(number);
+
+  DateTime get _today => DateUtils.dateOnly(ref.read(clockProvider)());
+
+  /// False as soon as the user goes back, even while the screen animates out.
+  bool get _isCurrent => ModalRoute.of(context)?.isCurrent ?? false;
+
+  @override
+  void dispose() {
+    _amount.dispose();
+    _kwh.dispose();
+    _note.dispose();
+    super.dispose();
+  }
+
+  /// Whether another of the account's bills is for [month].
+  bool _isTaken(DateTime month) =>
+      (ref.read(billsForAccountProvider(widget.accountId)).value ?? []).any(
+        (b) => b.id != widget.bill?.id && b.period == month,
+      );
+
+  DateTime _latestFreeMonth() {
+    var month = DateTime(_today.year, _today.month);
+    while (_isTaken(month)) {
+      month = DateTime(month.year, month.month - 1);
+    }
+    return month;
+  }
+
+  /// Applies a change made outside the text fields.
+  void _change(VoidCallback change) => setState(() {
+    change();
+    _error = null;
+  });
+
+  Future<void> _pickMonth() async {
+    final month = await showMonthDialog(
+      context,
+      initial: _period,
+      first: _firstDate,
+      last: _lastDate,
+    );
+    if (month != null && mounted) _change(() => _period = month);
+  }
+
+  Future<void> _pickDueDate() async {
+    final date = await showDatePicker(
+      context: context,
+      // An older bill was due around its own month, not around today.
+      initialDate:
+          _dueDate ??
+          (DateUtils.isSameMonth(_period, _today) ? _today : _period),
+      currentDate: _today,
+      firstDate: _firstDate,
+      lastDate: _lastDate,
+      helpText: 'Due date',
+    );
+    if (date != null && mounted) _change(() => _dueDate = date);
+  }
+
+  Future<void> _pickPaidDate() async {
+    final date = await showDatePicker(
+      context: context,
+      initialDate: _paidDate ?? _today,
+      currentDate: _today,
+      firstDate: _firstDate,
+      lastDate: _lastDate,
+      helpText: 'Paid on',
+    );
+    if (date != null && mounted) _change(() => _paidDate = date);
+  }
+
+  Future<void> _submit() async {
+    if (_saving) return;
+    final invalid = _formKey.currentState!.validateGranularly();
+    if (invalid.isNotEmpty) {
+      // It can be out of view on a small screen.
+      await Scrollable.ensureVisible(invalid.first.context);
+      return;
+    }
+    setState(() {
+      _saving = true;
+      _error = null;
+    });
+    final error = await _saveBill();
+    if (!mounted || !_isCurrent) return;
+    if (error == null) {
+      Navigator.pop(context);
+      return;
+    }
+    setState(() {
+      _saving = false;
+      _error = error;
+    });
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (_errorKey.currentContext case final context?) {
+        Scrollable.ensureVisible(context);
+      }
+    });
+  }
+
+  /// Returns a message to show, or null once the bill is saved.
+  Future<String?> _saveBill() async {
+    final bill = Bill(
+      id: widget.bill?.id ?? newId(),
+      accountId: widget.accountId,
+      period: _period,
+      amount: parseNumber(_amount.text)!,
+      dueDate: _dueDate,
+      kwh: parseNumber(_kwh.text),
+      paid: _paid,
+      paidDate: _paidDate,
+      note: _note.text.trim(),
+    );
+    try {
+      await ref.read(billsProvider.notifier).upsert(bill);
+      return null;
+    } catch (error) {
+      // The store also throws a StateError when it cannot write.
+      return error is StateError && mounted && _isTaken(bill.period)
+          ? 'You already have a bill for ${bill.periodLabel}. Choose another '
+                'month.'
+          : 'The bill could not be saved. Please try again.';
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) => Scaffold(
+    appBar: AppBar(title: Text(widget.bill == null ? 'Add bill' : 'Edit bill')),
+    body: Column(
+      children: [
+        Expanded(
+          child: IgnorePointer(
+            ignoring: _saving,
+            child: SingleChildScrollView(
+              padding: const EdgeInsets.fromLTRB(
+                Gap.md,
+                Gap.sm,
+                Gap.md,
+                Gap.lg,
+              ),
+              child: Form(
+                key: _formKey,
+                autovalidateMode: AutovalidateMode.onUserInteractionIfError,
+                onChanged: () {
+                  if (_error != null) setState(() => _error = null);
+                },
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  spacing: Gap.md,
+                  children: [
+                    if (_error case final error?)
+                      ErrorMessage(error, key: _errorKey),
+                    const Text('Only the month and the amount are needed.'),
+                    _PickerField(
+                      label: 'Month',
+                      value: formatMonth(_period),
+                      onTap: _pickMonth,
+                    ),
+                    TextFormField(
+                      controller: _amount,
+                      autofocus: widget.bill == null,
+                      keyboardType: const TextInputType.numberWithOptions(
+                        decimal: true,
+                      ),
+                      textInputAction: TextInputAction.next,
+                      decoration: const InputDecoration(
+                        labelText: 'Amount',
+                        prefixText: '₱ ',
+                        errorMaxLines: 3,
+                      ),
+                      validator: (value) => value!.trim().isEmpty
+                          ? 'Enter the amount.'
+                          : parseNumber(value) == null
+                          ? 'Enter an amount like 2,310.80.'
+                          : null,
+                    ),
+                    _PickerField(
+                      label: 'Due date',
+                      value: _dueDate == null ? null : formatDate(_dueDate!),
+                      onTap: _pickDueDate,
+                      onClear: () => _change(() => _dueDate = null),
+                    ),
+                    TextFormField(
+                      controller: _kwh,
+                      keyboardType: const TextInputType.numberWithOptions(
+                        decimal: true,
+                      ),
+                      textInputAction: TextInputAction.next,
+                      decoration: const InputDecoration(
+                        labelText: 'kWh used',
+                        errorMaxLines: 3,
+                      ),
+                      validator: (value) =>
+                          value!.trim().isEmpty || parseNumber(value) != null
+                          ? null
+                          : 'Enter a number like 245.',
+                    ),
+                    TextFormField(
+                      controller: _note,
+                      textCapitalization: TextCapitalization.sentences,
+                      minLines: 1,
+                      maxLines: 3,
+                      decoration: const InputDecoration(labelText: 'Note'),
+                    ),
+                    SwitchListTile(
+                      contentPadding: EdgeInsets.zero,
+                      title: const Text('Paid'),
+                      value: _paid,
+                      onChanged: (paid) => _change(() {
+                        _paid = paid;
+                        _paidDate = paid ? _today : null;
+                      }),
+                    ),
+                    if (_paid)
+                      _PickerField(
+                        label: 'Paid on',
+                        value: _paidDate == null
+                            ? null
+                            : formatDate(_paidDate!),
+                        onTap: _pickPaidDate,
+                        onClear: () => _change(() => _paidDate = null),
+                      ),
+                  ],
+                ),
+              ),
+            ),
+          ),
+        ),
+        // In the body, not bottomNavigationBar, so the keyboard pushes it up.
+        BottomActionBar(
+          child: SizedBox(
+            width: double.infinity,
+            child: FilledButton(
+              onPressed: _saving ? null : _submit,
+              child: Text(_saving ? 'Saving…' : 'Save bill'),
+            ),
+          ),
+        ),
+      ],
+    ),
+  );
+}
+
+/// Looks like a text field, but opens a picker.
+class _PickerField extends StatelessWidget {
+  const _PickerField({
+    required this.label,
+    required this.value,
+    required this.onTap,
+    this.onClear,
+  });
+
+  final String label;
+  final String? value;
+  final VoidCallback onTap;
+
+  /// Null when a value is required.
+  final VoidCallback? onClear;
+
+  @override
+  Widget build(BuildContext context) => Semantics(
+    container: true,
+    button: true,
+    child: InkWell(
+      onTap: onTap,
+      borderRadius: BorderRadius.circular(Corner.md),
+      child: InputDecorator(
+        isEmpty: value == null,
+        decoration: InputDecoration(
+          labelText: label,
+          suffixIcon: value == null || onClear == null
+              ? const Icon(Icons.calendar_today_outlined)
+              : IconButton(
+                  tooltip: 'Clear ${label.toLowerCase()}',
+                  icon: const Icon(Icons.close),
+                  onPressed: onClear,
+                ),
+        ),
+        child: Text(value ?? ''),
+      ),
+    ),
+  );
+}

@@ -1,0 +1,15 @@
+# SIGA Companion
+
+An unofficial app for keeping track of electric bills across several accounts,
+such as a home and a rental. Not made by or affiliated with NONECO.
+
+- See what is owed on all accounts together, and which bills are overdue.
+- Add each month's bill, and mark it as paid.
+- Record the kWh on each bill to see how usage changes from month to month.
+
+You type in everything yourself. It is stored on your device, and the app
+makes no network requests. Your phone's own backup may include it. Without a
+backup, uninstalling the app or clearing its data deletes your bills.
+
+See the [design](docs/superpowers/specs/2026-12-25-bill-manager-redesign-design.md)
+for scope and decisions, and [docs/plan.md](docs/plan.md) for the history.

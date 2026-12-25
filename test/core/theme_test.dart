@@ -1,0 +1,42 @@
+import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:siga_companion/core/theme.dart';
+
+double contrast(Color a, Color b) {
+  final (x, y) = (a.computeLuminance(), b.computeLuminance());
+  return x > y ? (x + 0.05) / (y + 0.05) : (y + 0.05) / (x + 0.05);
+}
+
+void main() {
+  for (final brightness in Brightness.values) {
+    test('text colours meet 4.5:1 contrast in ${brightness.name} mode', () {
+      final theme = buildTheme(brightness);
+      final s = theme.colorScheme;
+      final c = theme.extension<AppColors>()!;
+      final card = s.surfaceContainerLowest;
+      for (final (name, text, background) in [
+        ('body on page', s.onSurface, s.surface),
+        ('body on card', s.onSurface, card),
+        ('secondary on page', s.onSurfaceVariant, s.surface),
+        ('secondary on card', s.onSurfaceVariant, card),
+        ('primary on page', s.primary, s.surface),
+        ('primary on card', s.primary, card),
+        ('button', s.onPrimary, s.primary),
+        ('accent pill', s.onPrimaryContainer, s.primaryContainer),
+        ('tonal button', s.onSecondaryContainer, s.secondaryContainer),
+        ('neutral pill', s.onSurface, s.surfaceContainerHighest),
+        ('error on card', s.error, card),
+        ('danger pill', s.onErrorContainer, s.errorContainer),
+        ('success on card', c.success, card),
+        ('success pill', c.success, c.successContainer),
+        ('hero', c.onHero, c.hero),
+      ]) {
+        expect(
+          contrast(text, background),
+          greaterThanOrEqualTo(4.5),
+          reason: name,
+        );
+      }
+    });
+  }
+}

@@ -1,0 +1,243 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:material_ui/material_ui.dart';
+
+import '../../core/theme.dart';
+import '../../core/widgets/surfaces.dart';
+import '../../data/models/saved_account.dart';
+import '../../providers.dart';
+import 'nickname.dart';
+
+/// Adds an account, or changes [account] if one is given.
+class AddAccountScreen extends ConsumerStatefulWidget {
+  const AddAccountScreen({super.key, this.account});
+
+  final SavedAccount? account;
+
+  @override
+  ConsumerState<AddAccountScreen> createState() => _AddAccountScreenState();
+}
+
+class _AddAccountScreenState extends ConsumerState<AddAccountScreen> {
+  final _formKey = GlobalKey<FormState>();
+  final _nicknameKey = GlobalKey();
+  final _errorKey = GlobalKey();
+  late final _nickname = TextEditingController(text: widget.account?.nickname);
+  late final _number = TextEditingController(
+    text: widget.account?.accountNumber,
+  );
+  final _numberFocus = FocusNode();
+  bool _saving = false;
+  String? _error;
+
+  @override
+  void dispose() {
+    _nickname.dispose();
+    _number.dispose();
+    _numberFocus.dispose();
+    super.dispose();
+  }
+
+  /// False as soon as the user goes back, even while the screen animates out.
+  bool get _isCurrent => ModalRoute.of(context)?.isCurrent ?? false;
+
+  void _clearError() {
+    if (_error != null) setState(() => _error = null);
+  }
+
+  /// Scrolls to a message that may be out of sight on a small screen.
+  void _reveal(GlobalKey key, {double alignment = 0}) =>
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (key.currentContext case final context?) {
+          Scrollable.ensureVisible(context, alignment: alignment);
+        }
+      });
+
+  Future<void> _submit() async {
+    if (_saving) return;
+    if (!_formKey.currentState!.validate()) {
+      _reveal(_nicknameKey);
+      return;
+    }
+    setState(() {
+      _saving = true;
+      _error = null;
+    });
+    final messenger = ScaffoldMessenger.of(context);
+    final nickname = _nickname.text.trim();
+    final error = await _save(nickname, _number.text.trim());
+    if (error != null && mounted && _isCurrent) {
+      setState(() {
+        _saving = false;
+        _error = error;
+      });
+      _reveal(_errorKey, alignment: 1);
+      return;
+    }
+    final done = widget.account == null ? 'added' : 'updated';
+    messenger.showSnackBar(
+      SnackBar(
+        content: Text(error ?? '$nickname $done'),
+        duration: const Duration(seconds: 3),
+      ),
+    );
+    if (mounted && _isCurrent) Navigator.pop(context);
+  }
+
+  /// Returns a message to show, or null once the account is saved.
+  Future<String?> _save(String nickname, String number) async {
+    final accounts = ref.read(accountsProvider.notifier);
+    try {
+      if (widget.account case final account?) {
+        await accounts.edit(
+          SavedAccount(
+            id: account.id,
+            nickname: nickname,
+            accountNumber: number,
+          ),
+        );
+      } else {
+        await accounts.add(
+          SavedAccount.create(nickname: nickname, accountNumber: number),
+        );
+      }
+      return null;
+    } catch (_) {
+      // A failed write can throw the same type of error as a duplicate number,
+      // so look for the number itself.
+      return mounted && _isTaken(number)
+          ? 'You have already saved account $number.'
+          : 'The account could not be saved. Please try again.';
+    }
+  }
+
+  bool _isTaken(String number) =>
+      number.isNotEmpty &&
+      (ref.read(accountsProvider).value ?? []).any(
+        (a) => a.id != widget.account?.id && a.accountNumber == number,
+      );
+
+  @override
+  Widget build(BuildContext context) {
+    final adding = widget.account == null;
+    return Scaffold(
+      appBar: AppBar(title: Text(adding ? 'Add account' : 'Edit account')),
+      body: Column(
+        children: [
+          Expanded(
+            child: SingleChildScrollView(
+              padding: const EdgeInsets.fromLTRB(
+                Gap.md,
+                Gap.sm,
+                Gap.md,
+                Gap.lg,
+              ),
+              child: Form(
+                key: _formKey,
+                onChanged: _clearError,
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    const Text(
+                      'Give the account a name you will recognize. The number '
+                      'is printed on your bill, if you want to keep it here '
+                      'too.',
+                    ),
+                    const SizedBox(height: Gap.lg),
+                    NicknameField(
+                      key: _nicknameKey,
+                      controller: _nickname,
+                      enabled: !_saving,
+                      onSubmitted: _numberFocus.requestFocus,
+                    ),
+                    _Suggestions(controller: _nickname, enabled: !_saving),
+                    const SizedBox(height: Gap.lg),
+                    TextFormField(
+                      controller: _number,
+                      focusNode: _numberFocus,
+                      enabled: !_saving,
+                      autocorrect: false,
+                      enableSuggestions: false,
+                      textInputAction: TextInputAction.done,
+                      decoration: const InputDecoration(
+                        labelText: 'Account number (optional)',
+                      ),
+                      onFieldSubmitted: (_) => _submit(),
+                    ),
+                    if (_error case final error?)
+                      Padding(
+                        key: _errorKey,
+                        padding: const EdgeInsets.only(top: Gap.md),
+                        child: ErrorMessage(error),
+                      ),
+                  ],
+                ),
+              ),
+            ),
+          ),
+          // In the body, not bottomNavigationBar, so the keyboard pushes it up.
+          BottomActionBar(
+            child: SizedBox(
+              width: double.infinity,
+              child: FilledButton(
+                onPressed: _saving ? null : _submit,
+                child: Text(
+                  _saving
+                      ? 'Saving…'
+                      : adding
+                      ? 'Save account'
+                      : 'Save changes',
+                ),
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// Chips that fill in [controller]. The one matching its text is selected.
+class _Suggestions extends StatelessWidget {
+  const _Suggestions({required this.controller, required this.enabled});
+
+  final TextEditingController controller;
+  final bool enabled;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        const SizedBox(height: 12),
+        Text('Suggestions', style: theme.textTheme.bodySmall),
+        ListenableBuilder(
+          listenable: controller,
+          builder: (_, _) => Wrap(
+            spacing: Gap.sm,
+            children: [
+              for (final MapEntry(key: option, value: icon)
+                  in nicknameSuggestions.entries)
+                ChoiceChip(
+                  // The selected chip shows a check mark there instead.
+                  avatar: controller.text.trim() == option ? null : Icon(icon),
+                  label: Text(option),
+                  selected: controller.text.trim() == option,
+                  onSelected: enabled ? (_) => controller.text = option : null,
+                  materialTapTargetSize: MaterialTapTargetSize.padded,
+                  labelStyle: theme.textTheme.labelMedium,
+                  backgroundColor: scheme.surfaceContainerLowest,
+                  selectedColor: scheme.primaryContainer,
+                  side: BorderSide(color: scheme.outlineVariant),
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(Corner.sm),
+                  ),
+                ),
+            ],
+          ),
+        ),
+      ],
+    );
+  }
+}

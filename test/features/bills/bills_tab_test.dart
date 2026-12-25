@@ -1,0 +1,282 @@
+import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:siga_companion/core/widgets/surfaces.dart';
+import 'package:siga_companion/data/models/bill.dart';
+import 'package:siga_companion/features/bills/bill_form.dart';
+import 'package:siga_companion/features/bills/bill_row.dart';
+import 'package:siga_companion/features/bills/bills_tab.dart';
+
+import '../../helpers.dart';
+import 'saved_bills.dart';
+
+const _screen = Scaffold(body: BillsTab(accountId: 'home'));
+
+final _december = bill(
+  'dec',
+  period: DateTime(2026, 12),
+  amount: 2310.8,
+  dueDate: DateTime(2027, 1, 4),
+  kwh: 176.5,
+  note: 'Two aircons',
+);
+final _november = bill(
+  'nov',
+  period: DateTime(2026, 11),
+  amount: 2184.35,
+  dueDate: DateTime(2026, 12, 4),
+  paid: true,
+  paidDate: DateTime(2026, 12, 2),
+);
+
+Finder _row(String month) =>
+    find.ancestor(of: find.text(month), matching: find.byType(BillRow));
+
+Finder _inRow(String month, String text) =>
+    find.descendant(of: _row(month), matching: find.text(text));
+
+Finder _inHero(String text) =>
+    find.descendant(of: find.byType(HeroPanel), matching: find.text(text));
+
+Future<void> _choose(WidgetTester tester, String month, String action) async {
+  await tester.tap(find.byTooltip('Options for $month'));
+  await tester.pumpAndSettle();
+  await tester.tap(find.text(action));
+  await tester.pumpAndSettle();
+}
+
+void main() {
+  testWidgets('unpaid bills come before paid ones, with their details', (
+    tester,
+  ) async {
+    await pumpApp(tester, bills: [_november, _december], screen: _screen);
+
+    expect(_inHero('₱2,310.80'), findsOneWidget);
+    expect(_inHero('Due Jan 4, 2027'), findsOneWidget);
+
+    for (final text in [
+      '₱2,310.80',
+      'Due Jan 4, 2027',
+      '176.5 kWh',
+      'Two aircons',
+      'Unpaid',
+      'Mark as paid',
+    ]) {
+      expect(_inRow('Dec 2026', text), findsOneWidget, reason: text);
+    }
+    for (final text in ['₱2,184.35', 'Paid Dec 2, 2026', 'Paid']) {
+      expect(_inRow('Nov 2026', text), findsOneWidget, reason: text);
+    }
+    expect(_inRow('Nov 2026', 'Mark as paid'), findsNothing);
+
+    double top(Finder finder) => tester.getTopLeft(finder).dy;
+    expect(top(find.text('Unpaid bills')), lessThan(top(_row('Dec 2026'))));
+    expect(top(_row('Dec 2026')), lessThan(top(find.text('Paid bills'))));
+    expect(top(find.text('Paid bills')), lessThan(top(_row('Nov 2026'))));
+  });
+
+  testWidgets('only this account is counted', (tester) async {
+    await pumpApp(
+      tester,
+      bills: [
+        _december,
+        bill('x', accountId: 'other', period: DateTime(2026, 10), amount: 999),
+      ],
+      screen: _screen,
+    );
+    expect(_inHero('₱2,310.80'), findsOneWidget);
+    expect(find.text('Oct 2026'), findsNothing);
+  });
+
+  testWidgets('a bill is not overdue on its due day', (tester) async {
+    await pumpApp(
+      tester,
+      bills: [
+        bill('a', period: DateTime(2026, 12), dueDate: DateTime(2026, 12, 25)),
+      ],
+      screen: _screen,
+    );
+    expect(_inHero('Due today'), findsOneWidget);
+    expect(find.text('Unpaid'), findsOneWidget);
+    expect(find.text('Overdue'), findsNothing);
+  });
+
+  testWidgets('a bill is overdue from the day after', (tester) async {
+    await pumpApp(
+      tester,
+      bills: [
+        _december,
+        bill('a', period: DateTime(2026, 11), dueDate: DateTime(2026, 12, 24)),
+      ],
+      screen: _screen,
+    );
+    expect(_inHero('1 bill overdue'), findsOneWidget);
+    expect(_inRow('Nov 2026', 'Overdue'), findsOneWidget);
+    expect(_inRow('Dec 2026', 'Unpaid'), findsOneWidget);
+  });
+
+  testWidgets('with several unpaid bills the earliest due date is next', (
+    tester,
+  ) async {
+    await pumpApp(
+      tester,
+      bills: [
+        bill('c', period: DateTime(2026, 10)),
+        bill('a', period: DateTime(2026, 12), dueDate: DateTime(2027, 1, 20)),
+        bill('b', period: DateTime(2026, 11), dueDate: DateTime(2027, 1, 4)),
+      ],
+      screen: _screen,
+    );
+    expect(_inHero('₱300.00'), findsOneWidget);
+    expect(_inHero('Next due Jan 4, 2027'), findsOneWidget);
+  });
+
+  testWidgets('a bill without a due date is only unpaid', (tester) async {
+    await pumpApp(
+      tester,
+      bills: [bill('a', period: DateTime(2020))],
+      screen: _screen,
+    );
+    expect(find.text('Unpaid'), findsOneWidget);
+    expect(find.textContaining('Due'), findsNothing);
+    expect(find.textContaining('due'), findsNothing);
+  });
+
+  testWidgets('says so when everything is paid', (tester) async {
+    await pumpApp(tester, bills: [_november], screen: _screen);
+    expect(_inHero('All paid up'), findsOneWidget);
+    expect(find.byType(SuccessMark), findsOneWidget);
+    expect(find.text('Unpaid bills'), findsNothing);
+  });
+
+  testWidgets('without bills it invites adding one', (tester) async {
+    await pumpApp(tester, screen: _screen);
+    expect(find.text('No bills yet'), findsOneWidget);
+    expect(find.text('All paid up'), findsNothing);
+    expect(find.textContaining('₱'), findsNothing);
+
+    await tester.tap(find.text('Add bill'));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byType(TextFormField).first, '1500');
+    await tester.tap(find.text('Save bill'));
+    await tester.pumpAndSettle();
+
+    expect(find.byType(BillForm), findsNothing);
+    expect(_inRow('Dec 2026', '₱1,500.00'), findsOneWidget);
+  });
+
+  testWidgets('damaged bills are reported and left alone', (tester) async {
+    await pumpApp(tester, rawBills: 'damaged', screen: _screen);
+    expect(find.text('Could not load the bills.'), findsOneWidget);
+    expect(find.textContaining('₱'), findsNothing);
+    expect(find.text('All paid up'), findsNothing);
+    expect(find.text('No bills yet'), findsNothing);
+
+    // Nothing can be saved, so the form does not open.
+    await tester.tap(find.text('Add bill'));
+    await tester.pumpAndSettle();
+    expect(find.byType(BillForm), findsNothing);
+
+    await tester.tap(find.text('Try again'));
+    await tester.pumpAndSettle();
+    expect(find.text('Could not load the bills.'), findsOneWidget);
+    expect(await rawSavedBills(), 'damaged');
+  });
+
+  testWidgets('marking as paid records today, and can be undone', (
+    tester,
+  ) async {
+    await pumpApp(tester, bills: [_december], screen: _screen);
+
+    await tester.tap(find.text('Mark as paid'));
+    await tester.pumpAndSettle();
+    expect(find.text('All paid up'), findsOneWidget);
+    expect(_inRow('Dec 2026', 'Paid Dec 25, 2026'), findsOneWidget);
+    var saved = (await savedBills()).single;
+    expect(saved.paid, isTrue);
+    expect(saved.paidDate, DateTime(2026, 12, 25));
+
+    await _choose(tester, 'Dec 2026', 'Mark as unpaid');
+    expect(_inHero('₱2,310.80'), findsOneWidget);
+    expect(_inRow('Dec 2026', 'Unpaid'), findsOneWidget);
+    saved = (await savedBills()).single;
+    expect(saved.toJson(), _december.toJson());
+  });
+
+  testWidgets('a bill is deleted only after confirming', (tester) async {
+    await pumpApp(tester, bills: [_december, _november], screen: _screen);
+
+    await _choose(tester, 'Dec 2026', 'Delete');
+    expect(find.text('Delete the Dec 2026 bill?'), findsOneWidget);
+    await tester.tap(find.text('Cancel'));
+    await tester.pumpAndSettle();
+    expect(find.text('Dec 2026'), findsOneWidget);
+    expect(await savedBills(), hasLength(2));
+
+    await _choose(tester, 'Dec 2026', 'Delete');
+    await tester.tap(find.widgetWithText(FilledButton, 'Delete'));
+    await tester.pumpAndSettle();
+    expect(find.text('Dec 2026'), findsNothing);
+    expect([for (final Bill b in await savedBills()) b.id], ['nov']);
+  });
+
+  testWidgets('tapping a bill opens it for editing', (tester) async {
+    await pumpApp(tester, bills: [_december], screen: _screen);
+    await tester.tap(find.text('Dec 2026'));
+    await tester.pumpAndSettle();
+    expect(find.text('Edit bill'), findsOneWidget);
+    expect(find.text('2310.8'), findsOneWidget);
+  });
+
+  for (final brightness in Brightness.values) {
+    testWidgets('is readable and easy to tap, ${brightness.name}', (
+      tester,
+    ) async {
+      final semantics = tester.ensureSemantics();
+      await pumpApp(
+        tester,
+        bills: [
+          _december,
+          _november,
+          bill('o', period: DateTime(2026, 10), dueDate: DateTime(2026, 11, 4)),
+        ],
+        screen: _screen,
+        brightness: brightness,
+      );
+      await expectLater(tester, meetsGuideline(textContrastGuideline));
+      await expectLater(tester, meetsGuideline(androidTapTargetGuideline));
+      await expectLater(tester, meetsGuideline(labeledTapTargetGuideline));
+      semantics.dispose();
+    });
+  }
+
+  testWidgets('fits a narrow screen with large text', (tester) async {
+    useNarrowLargeText(tester);
+    await pumpApp(
+      tester,
+      bills: [
+        bill(
+          'dec',
+          period: DateTime(2026, 12),
+          amount: 999999999,
+          dueDate: DateTime(2026, 12, 20),
+          kwh: 123456.7,
+          note: 'A long note about what happened to the meter this month',
+        ),
+        _november,
+      ],
+      screen: _screen,
+    );
+    await tester.scrollUntilVisible(find.text('Mark as paid'), 100);
+    await tester.scrollUntilVisible(find.text('Paid Dec 2, 2026'), 100);
+    expect(find.text('Add bill'), findsOneWidget);
+  });
+
+  testWidgets('the empty state fits a narrow screen with large text', (
+    tester,
+  ) async {
+    useNarrowLargeText(tester);
+    await pumpApp(tester, screen: _screen);
+    expect(find.text('No bills yet'), findsOneWidget);
+    expect(find.text('Add bill'), findsOneWidget);
+  });
+}

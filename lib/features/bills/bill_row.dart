@@ -1,0 +1,136 @@
+import 'package:material_ui/material_ui.dart';
+
+import '../../core/format.dart';
+import '../../core/theme.dart';
+import '../../core/widgets/surfaces.dart';
+import '../../data/models/bill.dart';
+
+/// One bill in the list. Tapping it edits it.
+class BillRow extends StatelessWidget {
+  const BillRow({
+    super.key,
+    required this.bill,
+    required this.overdue,
+    required this.onEdit,
+    required this.onSetPaid,
+    required this.onDelete,
+  });
+
+  final Bill bill;
+  final bool overdue;
+  final VoidCallback onEdit;
+  final ValueChanged<bool> onSetPaid;
+  final VoidCallback onDelete;
+
+  @override
+  Widget build(BuildContext context) => Column(
+    crossAxisAlignment: CrossAxisAlignment.stretch,
+    children: [
+      Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Expanded(
+            child: MergeSemantics(
+              child: Semantics(
+                button: true,
+                child: InkWell(
+                  onTap: onEdit,
+                  child: Padding(
+                    padding: const EdgeInsetsDirectional.only(
+                      start: Gap.md,
+                      top: Gap.md,
+                      bottom: Gap.md,
+                    ),
+                    child: _BillSummary(bill: bill, overdue: overdue),
+                  ),
+                ),
+              ),
+            ),
+          ),
+          Padding(
+            padding: const EdgeInsets.only(top: Gap.xs),
+            child: PopupMenuButton<VoidCallback>(
+              tooltip: 'Options for ${bill.periodLabel}',
+              onSelected: (action) => action(),
+              itemBuilder: (_) => [
+                if (bill.paid)
+                  PopupMenuItem(
+                    value: () => onSetPaid(false),
+                    child: const Text('Mark as unpaid'),
+                  ),
+                PopupMenuItem(value: onDelete, child: const Text('Delete')),
+              ],
+            ),
+          ),
+        ],
+      ),
+      if (!bill.paid)
+        Padding(
+          padding: const EdgeInsets.fromLTRB(Gap.md, 0, Gap.md, Gap.md),
+          child: FilledButton.tonal(
+            style: FilledButton.styleFrom(minimumSize: const Size(64, 48)),
+            onPressed: () => onSetPaid(true),
+            child: const Text('Mark as paid', textAlign: TextAlign.center),
+          ),
+        ),
+    ],
+  );
+}
+
+class _BillSummary extends StatelessWidget {
+  const _BillSummary({required this.bill, required this.overdue});
+
+  final Bill bill;
+  final bool overdue;
+
+  @override
+  Widget build(BuildContext context) {
+    final text = Theme.of(context).textTheme;
+    final facts = [
+      if (bill.paid)
+        if (bill.paidDate case final date?) 'Paid ${formatDate(date)}',
+      if (!bill.paid)
+        if (bill.dueDate case final date?) 'Due ${formatDate(date)}',
+      if (bill.kwh case final kwh?) formatKwh(kwh),
+      if (bill.note.isNotEmpty) bill.note,
+    ];
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        SpreadRow(
+          Text(bill.periodLabel, style: text.titleMedium),
+          AmountText(formatPeso(bill.amount), style: text.titleMedium),
+        ),
+        const SizedBox(height: Gap.sm),
+        SpreadRow(
+          Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              for (final fact in facts) Text(fact, style: text.bodySmall),
+            ],
+          ),
+          _statusPill,
+        ),
+      ],
+    );
+  }
+
+  StatusPill get _statusPill => bill.paid
+      ? const StatusPill(
+          label: 'Paid',
+          icon: Icons.check_circle_outline,
+          tone: Tone.success,
+        )
+      : overdue
+      ? const StatusPill(
+          label: 'Overdue',
+          icon: Icons.error_outline,
+          tone: Tone.danger,
+        )
+      : const StatusPill(
+          label: 'Unpaid',
+          icon: Icons.schedule,
+          tone: Tone.accent,
+        );
+}
