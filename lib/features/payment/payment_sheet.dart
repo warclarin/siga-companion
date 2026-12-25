@@ -102,9 +102,6 @@ class _PaymentSheetState extends ConsumerState<_PaymentSheet> {
     widget.onMarkPaid();
   }
 
-  Text _openLabel(Wallet wallet) =>
-      Text('Open ${wallet.label}', textAlign: TextAlign.center);
-
   @override
   Widget build(BuildContext context) {
     final text = Theme.of(context).textTheme;
@@ -191,15 +188,11 @@ class _PaymentSheetState extends ConsumerState<_PaymentSheet> {
           for (final wallet in Wallet.values) ...[
             const SizedBox(height: Gap.md),
             // Once a wallet has opened, marking as paid is the next step.
-            _opened == null
-                ? FilledButton(
-                    onPressed: _busy ? null : () => _open(wallet),
-                    child: _openLabel(wallet),
-                  )
-                : FilledButton.tonal(
-                    onPressed: _busy ? null : () => _open(wallet),
-                    child: _openLabel(wallet),
-                  ),
+            FilledButton(
+              style: _opened == null ? null : quietButtonStyle(context),
+              onPressed: _busy ? null : () => _open(wallet),
+              child: Text('Open ${wallet.label}', textAlign: TextAlign.center),
+            ),
           ],
         ],
       ),

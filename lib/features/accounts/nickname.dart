@@ -1,13 +1,15 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../../core/theme.dart';
+
 const nicknameMaxLength = 30;
 
 /// What an account's nickname says it is for. Each has its own icon and
 /// colour, which works in light and dark mode.
 enum AccountKind {
-  home('Home', Icons.home_outlined, Color(0xFF2F63F0)),
+  home('Home', Icons.home_outlined, brandOrange),
   rental('Rental', Icons.apartment_outlined, Color(0xFF7F56E0)),
-  store('Store', Icons.storefront_outlined, Color(0xFFC75B12)),
+  store('Store', Icons.storefront_outlined, Color(0xFF2F63C4)),
   other(null, Icons.home_work_outlined, Color(0xFF0C857C));
 
   const AccountKind(this.suggestion, this.icon, this.color);

@@ -57,13 +57,38 @@ void main() {
         ('success pill', c.success, c.successContainer),
         ('hero', c.onHero, c.hero),
         ('hero, light end', c.onHero, c.heroLight),
-        ('warning pill', c.warning, c.warningContainer),
+        ('main button', c.onButton, c.button),
+        ('due pill', c.due, c.dueContainer),
+        ('error on page', s.error, s.surface),
       ]) {
         expect(
           contrast(text, background),
           greaterThanOrEqualTo(4.5),
           reason: name,
         );
+      }
+    });
+
+    test('statuses do not look like the brand in ${brightness.name} mode', () {
+      final theme = buildTheme(brightness);
+      final s = theme.colorScheme;
+      final c = theme.extension<AppColors>()!;
+      double hue(Color color) => HSLColor.fromColor(color).hue;
+      double apart(Color a, Color b) {
+        final d = (hue(a) - hue(b)).abs();
+        return d > 180 ? 360 - d : d;
+      }
+
+      // The gold and orange of the main panel.
+      expect(hue(c.heroLight), inInclusiveRange(35, 50));
+      expect(hue(c.hero), inInclusiveRange(25, 40));
+      // A dark orange looks brown.
+      expect(hue(c.button), inInclusiveRange(25, 40));
+      expect(HSLColor.fromColor(c.button).lightness, greaterThan(0.5));
+      for (final brand in [c.heroLight, c.hero, s.primary]) {
+        expect(apart(c.due, brand), greaterThan(90));
+        expect(apart(c.success, brand), greaterThan(90));
+        expect(apart(s.error, brand), greaterThan(20));
       }
     });
 

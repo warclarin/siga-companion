@@ -96,8 +96,8 @@ class _UnpaidActions extends StatelessWidget {
       onPressed: onPay,
       child: const Text('Pay bill', textAlign: TextAlign.center),
     );
-    final markPaid = FilledButton.tonal(
-      style: style,
+    final markPaid = FilledButton(
+      style: quietButtonStyle(context).merge(style),
       onPressed: onMarkPaid,
       child: const Text('Mark as paid', textAlign: TextAlign.center),
     );
@@ -168,9 +168,5 @@ class _BillSummary extends StatelessWidget {
           icon: Icons.error_outline,
           tone: Tone.danger,
         )
-      : const StatusPill(
-          label: 'Unpaid',
-          icon: Icons.schedule,
-          tone: Tone.warning,
-        );
+      : const StatusPill(label: 'Unpaid', icon: Icons.schedule, tone: Tone.due);
 }

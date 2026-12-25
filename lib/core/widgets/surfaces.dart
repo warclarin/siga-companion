@@ -132,7 +132,7 @@ class AmountText extends StatelessWidget {
   );
 }
 
-enum Tone { neutral, accent, success, warning, danger }
+enum Tone { neutral, accent, success, due, danger }
 
 extension ToneColors on Tone {
   (Color background, Color foreground) resolve(BuildContext context) {
@@ -142,7 +142,7 @@ extension ToneColors on Tone {
       Tone.neutral => (scheme.surfaceContainerHighest, scheme.onSurface),
       Tone.accent => (scheme.primaryContainer, scheme.onPrimaryContainer),
       Tone.success => (colors.successContainer, colors.success),
-      Tone.warning => (colors.warningContainer, colors.warning),
+      Tone.due => (colors.dueContainer, colors.due),
       Tone.danger => (scheme.errorContainer, scheme.onErrorContainer),
     };
   }
@@ -303,7 +303,7 @@ class EmptyState extends StatelessWidget {
           IconTile(
             icon,
             tone: tone,
-            color: tone == Tone.accent ? AppColors.of(context).heroLight : null,
+            color: tone == Tone.accent ? brandOrange : null,
             size: 72,
           ),
           const SizedBox(height: Gap.lg),

@@ -97,8 +97,6 @@ class _BillsTabState extends ConsumerState<BillsTab> {
     );
     // Nothing can be saved while the bills cannot be read.
     final add = bills.hasValue && !bills.hasError ? _openForm : null;
-    const addIcon = Icon(Icons.add);
-    const addLabel = Text('Add bill');
     // Paying comes first, so then "Pay bill" is the button that stands out.
     final somethingToPay = bills.value?.any((bill) => !bill.paid) ?? false;
     return ScaffoldMessenger(
@@ -123,17 +121,12 @@ class _BillsTabState extends ConsumerState<BillsTab> {
               : _BillList(bills: bills, today: today, row: row),
         ),
         bottomNavigationBar: BottomActionBar(
-          child: somethingToPay
-              ? FilledButton.tonalIcon(
-                  onPressed: add,
-                  icon: addIcon,
-                  label: addLabel,
-                )
-              : FilledButton.icon(
-                  onPressed: add,
-                  icon: addIcon,
-                  label: addLabel,
-                ),
+          child: FilledButton.icon(
+            style: somethingToPay ? quietButtonStyle(context) : null,
+            onPressed: add,
+            icon: const Icon(Icons.add),
+            label: const Text('Add bill'),
+          ),
         ),
       ),
     );

@@ -1,6 +1,8 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../theme.dart';
+
 /// Shows a spinner, an error with a retry button, or the loaded data.
 class AsyncView<T> extends StatelessWidget {
   const AsyncView({
@@ -35,7 +37,8 @@ class AsyncView<T> extends StatelessWidget {
           children: [
             Text(errorMessage, textAlign: TextAlign.center),
             const SizedBox(height: 12),
-            FilledButton.tonal(
+            FilledButton(
+              style: quietButtonStyle(context),
               onPressed: onRetry,
               child: const Text('Try again'),
             ),

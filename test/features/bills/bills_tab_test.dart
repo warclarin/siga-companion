@@ -122,7 +122,7 @@ void main() {
 
     await tester.tap(find.text('Mark as paid'));
     await tester.pumpAndSettle();
-    expect(fill(), colors.primary);
+    expect(fill(), buildTheme(Brightness.light).extension<AppColors>()!.button);
   });
 
   testWidgets('only this account is counted', (tester) async {

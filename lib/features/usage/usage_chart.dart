@@ -118,6 +118,7 @@ class UsageBar extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final colors = Theme.of(context).colorScheme;
+    final app = AppColors.of(context);
     const end = BorderRadiusDirectional.horizontal(end: Radius.circular(4));
     return Container(
       height: 12,
@@ -132,7 +133,7 @@ class UsageBar extends StatelessWidget {
         child: DecoratedBox(
           key: fillKey,
           decoration: BoxDecoration(
-            color: isLatest ? colors.primary : AppColors.of(context).mutedBar,
+            color: isLatest ? app.bar : app.mutedBar,
             borderRadius: end,
           ),
         ),

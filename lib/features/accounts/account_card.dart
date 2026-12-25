@@ -129,6 +129,6 @@ Widget _status(List<Bill> bills, DateTime today) {
   return StatusPill(
     label: due == null ? 'Unpaid' : 'Due ${formatDate(due)}',
     icon: Icons.schedule,
-    tone: Tone.warning,
+    tone: Tone.due,
   );
 }

@@ -29,8 +29,11 @@ class AppColors extends ThemeExtension<AppColors> {
     required this.onHero,
     required this.success,
     required this.successContainer,
-    required this.warning,
-    required this.warningContainer,
+    required this.due,
+    required this.dueContainer,
+    required this.button,
+    required this.onButton,
+    required this.bar,
     required this.mutedBar,
     required this.shadow,
   });
@@ -41,7 +44,7 @@ class AppColors extends ThemeExtension<AppColors> {
   /// Where the light falls on that panel.
   final Color heroLight;
 
-  /// A glow in its corner. Not white, which would turn the blue grey.
+  /// A glow in its corner.
   final Color heroGlow;
   final Color heroShadow;
   final Color onHero;
@@ -51,8 +54,16 @@ class AppColors extends ThemeExtension<AppColors> {
   final Color successContainer;
 
   /// Something to pay that is not late yet.
-  final Color warning;
-  final Color warningContainer;
+  final Color due;
+  final Color dueContainer;
+
+  /// The main button. Brighter than the scheme's primary colour, which has to
+  /// be readable as text.
+  final Color button;
+  final Color onButton;
+
+  /// The chart bar that matters.
+  final Color bar;
 
   /// Chart bars next to the one that matters. Still visible on cards and on
   /// the accent tint.
@@ -80,78 +91,90 @@ class AppColors extends ThemeExtension<AppColors> {
             other.successContainer,
             t,
           )!,
-          warning: Color.lerp(warning, other.warning, t)!,
-          warningContainer: Color.lerp(
-            warningContainer,
-            other.warningContainer,
-            t,
-          )!,
+          due: Color.lerp(due, other.due, t)!,
+          dueContainer: Color.lerp(dueContainer, other.dueContainer, t)!,
+          button: Color.lerp(button, other.button, t)!,
+          onButton: Color.lerp(onButton, other.onButton, t)!,
+          bar: Color.lerp(bar, other.bar, t)!,
           mutedBar: Color.lerp(mutedBar, other.mutedBar, t)!,
           shadow: Color.lerp(shadow, other.shadow, t)!,
         );
 }
 
+/// The orange of the brand, dark enough for a white icon.
+const brandOrange = Color(0xFFD96A0B);
+
+// Gold, orange, near-black and navy, after the electric cooperative's own
+// posters. Statuses keep to colours that are not the brand's: navy for due,
+// green for paid and a cool red for overdue.
+
 const _light = AppColors(
-  hero: Color(0xFF14308C),
-  heroLight: Color(0xFF2F63F0),
-  heroGlow: Color(0x994A8CFF),
-  heroShadow: Color(0x4D1F4FD8),
-  onHero: Color(0xFFFFFFFF),
+  hero: Color(0xFFF99A1C),
+  heroLight: Color(0xFFFFD42E),
+  heroGlow: Color(0x99FFE45C),
+  heroShadow: Color(0x59F99A1C),
+  onHero: Color(0xFF231F1A),
   success: Color(0xFF12693F),
   successContainer: Color(0xFFD3F3E0),
-  warning: Color(0xFF7A4600),
-  warningContainer: Color(0xFFFFEBC2),
-  mutedBar: Color(0xFF7083B5),
-  shadow: Color(0x241B2A5C),
+  due: Color(0xFF1B3A7A),
+  dueContainer: Color(0xFFE0E9FB),
+  button: Color(0xFFF78F1E),
+  onButton: Color(0xFF231F1A),
+  bar: brandOrange,
+  mutedBar: Color(0xFF9A8468),
+  shadow: Color(0x245C3D1B),
 );
 
 const _dark = AppColors(
-  hero: Color(0xFF1A2C6E),
-  heroLight: Color(0xFF345BD6),
-  heroGlow: Color(0x804A7DF5),
+  hero: Color(0xFFDB7A12),
+  heroLight: Color(0xFFF2B822),
+  heroGlow: Color(0x66FFE27A),
   heroShadow: Color(0x00000000),
-  onHero: Color(0xFFFFFFFF),
+  onHero: Color(0xFF1E1509),
   success: Color(0xFF7FD6A6),
   successContainer: Color(0xFF14382A),
-  warning: Color(0xFFFFD48A),
-  warningContainer: Color(0xFF45310C),
-  mutedBar: Color(0xFF7384B0),
+  due: Color(0xFFB5CCFF),
+  dueContainer: Color(0xFF1C3161),
+  button: Color(0xFFFFB347),
+  onButton: Color(0xFF2B1700),
+  bar: Color(0xFFFFB347),
+  mutedBar: Color(0xFF9A8A73),
   shadow: Color(0x00000000),
 );
 
 ColorScheme _scheme(Brightness brightness) {
   final light = brightness == Brightness.light;
   return ColorScheme.fromSeed(
-    seedColor: const Color(0xFF1F4FD8),
+    seedColor: brandOrange,
     brightness: brightness,
   ).copyWith(
-    primary: light ? const Color(0xFF1F4FD8) : const Color(0xFFA9C0FF),
-    onPrimary: light ? const Color(0xFFFFFFFF) : const Color(0xFF0B1F5C),
-    primaryContainer: light ? const Color(0xFFE6EDFF) : const Color(0xFF22315F),
+    primary: light ? const Color(0xFFBF4E05) : const Color(0xFFFFBE5C),
+    onPrimary: light ? const Color(0xFFFFFFFF) : const Color(0xFF3A1D00),
+    primaryContainer: light ? const Color(0xFFFFEDC9) : const Color(0xFF47300F),
     onPrimaryContainer: light
-        ? const Color(0xFF17388F)
-        : const Color(0xFFD5E0FF),
+        ? const Color(0xFF7A3300)
+        : const Color(0xFFFFDFAE),
     // Tonal buttons share the accent tint.
     secondaryContainer: light
-        ? const Color(0xFFE6EDFF)
-        : const Color(0xFF22315F),
+        ? const Color(0xFFFFEDC9)
+        : const Color(0xFF47300F),
     onSecondaryContainer: light
-        ? const Color(0xFF17388F)
-        : const Color(0xFFD5E0FF),
+        ? const Color(0xFF7A3300)
+        : const Color(0xFFFFDFAE),
     // Page background, then cards on top of it.
-    surface: light ? const Color(0xFFF3F5FA) : const Color(0xFF0D1220),
+    surface: light ? const Color(0xFFFFFAEE) : const Color(0xFF14110C),
     surfaceContainerLowest: light
         ? const Color(0xFFFFFFFF)
-        : const Color(0xFF171E30),
+        : const Color(0xFF201B14),
     surfaceContainerHighest: light
-        ? const Color(0xFFE6EAF3)
-        : const Color(0xFF28314A),
-    onSurface: light ? const Color(0xFF121A2E) : const Color(0xFFE9EDF7),
-    onSurfaceVariant: light ? const Color(0xFF505A73) : const Color(0xFFAAB4CC),
-    outlineVariant: light ? const Color(0xFFDDE2EE) : const Color(0xFF2B3550),
-    error: light ? const Color(0xFFB3261E) : const Color(0xFFFFB4AB),
-    errorContainer: light ? const Color(0xFFFDE7E5) : const Color(0xFF4A1C1A),
-    onErrorContainer: light ? const Color(0xFF8C1D18) : const Color(0xFFFFDAD6),
+        ? const Color(0xFFF1EADB)
+        : const Color(0xFF383024),
+    onSurface: light ? const Color(0xFF231F1A) : const Color(0xFFF5EFE4),
+    onSurfaceVariant: light ? const Color(0xFF625A4E) : const Color(0xFFBFB5A4),
+    outlineVariant: light ? const Color(0xFFEBE2D0) : const Color(0xFF3C3428),
+    error: light ? const Color(0xFFB3142B) : const Color(0xFFFFB2BC),
+    errorContainer: light ? const Color(0xFFFDE4E8) : const Color(0xFF4D1620),
+    onErrorContainer: light ? const Color(0xFF8E0F24) : const Color(0xFFFFD9DE),
     surfaceTint: Colors.transparent,
   );
 }
@@ -193,8 +216,18 @@ TextTheme _text(ColorScheme colors) {
   );
 }
 
+/// For a [FilledButton] next to a more important one.
+ButtonStyle quietButtonStyle(BuildContext context) {
+  final colors = Theme.of(context).colorScheme;
+  return FilledButton.styleFrom(
+    backgroundColor: colors.secondaryContainer,
+    foregroundColor: colors.onSecondaryContainer,
+  );
+}
+
 ThemeData buildTheme(Brightness brightness) {
   final colors = _scheme(brightness);
+  final app = brightness == Brightness.light ? _light : _dark;
   final base = ThemeData(
     colorScheme: colors,
     fontFamily: appFont,
@@ -212,7 +245,7 @@ ThemeData buildTheme(Brightness brightness) {
       );
   return base.copyWith(
     scaffoldBackgroundColor: colors.surface,
-    extensions: [brightness == Brightness.light ? _light : _dark],
+    extensions: [app],
     appBarTheme: AppBarTheme(
       backgroundColor: colors.surface,
       scrolledUnderElevation: 0,
@@ -221,6 +254,8 @@ ThemeData buildTheme(Brightness brightness) {
     ),
     filledButtonTheme: FilledButtonThemeData(
       style: FilledButton.styleFrom(
+        backgroundColor: app.button,
+        foregroundColor: app.onButton,
         minimumSize: const Size(64, 56),
         padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 12),
         shape: buttonShape,
