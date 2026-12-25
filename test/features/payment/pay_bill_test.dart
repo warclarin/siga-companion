@@ -91,6 +91,22 @@ void main() {
     expect(find.textContaining('penalty'), findsNothing);
   });
 
+  testWidgets('lists the steps, in line with what gets copied', (tester) async {
+    await _open(tester);
+    expect(
+      find.text('Open a wallet below. The account number is copied for you.'),
+      findsOneWidget,
+    );
+    expect(
+      find.text('Choose your electric cooperative as the biller.'),
+      findsOneWidget,
+    );
+    expect(
+      find.text('Paste the account number, enter the amount, and pay.'),
+      findsOneWidget,
+    );
+  });
+
   for (final wallet in Wallet.values) {
     testWidgets('copies the account number, then opens ${wallet.label}', (
       tester,
@@ -140,6 +156,11 @@ void main() {
     );
     expect(find.byTooltip('Copy account number'), findsNothing);
     expect(find.textContaining('has no account number'), findsOneWidget);
+    expect(find.textContaining('The amount is copied'), findsOneWidget);
+    expect(
+      find.text('Enter the account number, paste the amount, and pay.'),
+      findsOneWidget,
+    );
     await _tap(tester, find.text('Open GCash'));
     expect(wallets.calls, ['copy 2310.80', 'open gcash']);
   });

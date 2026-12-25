@@ -20,20 +20,36 @@ abstract final class Corner {
 class AppColors extends ThemeExtension<AppColors> {
   const AppColors({
     required this.hero,
+    required this.heroLight,
+    required this.heroGlow,
+    required this.heroShadow,
     required this.onHero,
     required this.success,
     required this.successContainer,
+    required this.warning,
+    required this.warningContainer,
     required this.mutedBar,
     required this.shadow,
   });
 
   /// Background of the one panel per screen that should be noticed first.
   final Color hero;
+
+  /// Where the light falls on that panel.
+  final Color heroLight;
+
+  /// A glow in its corner. Not white, which would turn the blue grey.
+  final Color heroGlow;
+  final Color heroShadow;
   final Color onHero;
 
   /// Paid and restored states. Readable on cards and on [successContainer].
   final Color success;
   final Color successContainer;
+
+  /// Something to pay that is not late yet.
+  final Color warning;
+  final Color warningContainer;
 
   /// Chart bars next to the one that matters. Still visible on cards and on
   /// the accent tint.
@@ -51,11 +67,20 @@ class AppColors extends ThemeExtension<AppColors> {
       ? this
       : AppColors(
           hero: Color.lerp(hero, other.hero, t)!,
+          heroLight: Color.lerp(heroLight, other.heroLight, t)!,
+          heroGlow: Color.lerp(heroGlow, other.heroGlow, t)!,
+          heroShadow: Color.lerp(heroShadow, other.heroShadow, t)!,
           onHero: Color.lerp(onHero, other.onHero, t)!,
           success: Color.lerp(success, other.success, t)!,
           successContainer: Color.lerp(
             successContainer,
             other.successContainer,
+            t,
+          )!,
+          warning: Color.lerp(warning, other.warning, t)!,
+          warningContainer: Color.lerp(
+            warningContainer,
+            other.warningContainer,
             t,
           )!,
           mutedBar: Color.lerp(mutedBar, other.mutedBar, t)!,
@@ -64,19 +89,29 @@ class AppColors extends ThemeExtension<AppColors> {
 }
 
 const _light = AppColors(
-  hero: Color(0xFF1B3FAE),
+  hero: Color(0xFF14308C),
+  heroLight: Color(0xFF2F63F0),
+  heroGlow: Color(0x994A8CFF),
+  heroShadow: Color(0x4D1F4FD8),
   onHero: Color(0xFFFFFFFF),
   success: Color(0xFF12693F),
-  successContainer: Color(0xFFDDF3E7),
+  successContainer: Color(0xFFD3F3E0),
+  warning: Color(0xFF7A4600),
+  warningContainer: Color(0xFFFFEBC2),
   mutedBar: Color(0xFF7083B5),
-  shadow: Color(0x141B2A5C),
+  shadow: Color(0x241B2A5C),
 );
 
 const _dark = AppColors(
-  hero: Color(0xFF233C8C),
+  hero: Color(0xFF1A2C6E),
+  heroLight: Color(0xFF345BD6),
+  heroGlow: Color(0x804A7DF5),
+  heroShadow: Color(0x00000000),
   onHero: Color(0xFFFFFFFF),
   success: Color(0xFF7FD6A6),
   successContainer: Color(0xFF14382A),
+  warning: Color(0xFFFFD48A),
+  warningContainer: Color(0xFF45310C),
   mutedBar: Color(0xFF7384B0),
   shadow: Color(0x00000000),
 );
@@ -182,6 +217,28 @@ ThemeData buildTheme(Brightness brightness) {
         padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 12),
         shape: buttonShape,
         textStyle: text.labelLarge,
+        // Light from above, so buttons do not look flat.
+        backgroundBuilder: (_, states, child) => DecoratedBox(
+          decoration: BoxDecoration(
+            // The button does not clip this to its shape.
+            borderRadius: BorderRadius.circular(Corner.md),
+            gradient: states.contains(WidgetState.disabled)
+                ? null
+                : LinearGradient(
+                    begin: Alignment.topCenter,
+                    end: Alignment.bottomCenter,
+                    colors: [
+                      Color(
+                        brightness == Brightness.light
+                            ? 0x26FFFFFF
+                            : 0x12FFFFFF,
+                      ),
+                      const Color(0x00FFFFFF),
+                    ],
+                  ),
+          ),
+          child: child,
+        ),
       ),
     ),
     textButtonTheme: TextButtonThemeData(

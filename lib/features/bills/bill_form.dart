@@ -13,7 +13,8 @@ import 'number_input.dart';
 final _firstDate = DateTime(2000);
 final _lastDate = DateTime(2100, 12, 31);
 
-/// Adds a bill to an account, or edits [bill] if one is given.
+/// Adds a bill to an account, or edits [bill] if one is given. Pops with the
+/// billing month once the bill is saved.
 class BillForm extends ConsumerStatefulWidget {
   const BillForm({super.key, required this.accountId, this.bill});
 
@@ -131,7 +132,7 @@ class _BillFormState extends ConsumerState<BillForm> {
       return;
     }
     if (error == null) {
-      Navigator.pop(context);
+      Navigator.pop(context, _period);
       return;
     }
     setState(() {

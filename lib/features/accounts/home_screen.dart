@@ -1,15 +1,18 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../core/format.dart';
 import '../../core/theme.dart';
 import '../../core/widgets/async_view.dart';
 import '../../core/widgets/surfaces.dart';
 import '../../data/models/saved_account.dart';
 import '../../providers.dart';
+import '../bills/bill_form.dart';
 import '../settings/settings_screen.dart';
 import 'account_card.dart';
 import 'accounts_hero.dart';
 import 'add_account_screen.dart';
+import 'choose_account.dart';
 
 class HomeScreen extends ConsumerWidget {
   const HomeScreen({super.key});
@@ -17,6 +20,7 @@ class HomeScreen extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final accounts = ref.watch(accountsProvider);
+    final bills = ref.watch(billsProvider);
     return Scaffold(
       appBar: AppBar(
         title: const Text('SIGA Companion'),
@@ -52,7 +56,7 @@ class HomeScreen extends ConsumerWidget {
                       ),
                     )
                   : AsyncView(
-                      value: ref.watch(billsProvider),
+                      value: bills,
                       onRetry: () => ref.invalidate(billsProvider),
                       errorMessage: 'Your saved bills could not be loaded.',
                       builder: (_) => _Accounts(accounts),
@@ -62,10 +66,42 @@ class HomeScreen extends ConsumerWidget {
         ],
       ),
       bottomNavigationBar: _BottomBar(
-        prominent: accounts.value?.isEmpty ?? false,
+        accounts: accounts.hasError ? null : accounts.value,
+        // Nothing can be saved while the bills cannot be read.
+        canAddBill: bills.hasValue && !bills.hasError,
       ),
     );
   }
+}
+
+void _addAccount(BuildContext context) {
+  // "Home added" would cover the next screen's button.
+  ScaffoldMessenger.of(context).clearSnackBars();
+  Navigator.push(
+    context,
+    MaterialPageRoute<void>(builder: (_) => const AddAccountScreen()),
+  );
+}
+
+Future<void> _addBill(BuildContext context, List<SavedAccount> accounts) async {
+  final messenger = ScaffoldMessenger.of(context)..clearSnackBars();
+  final account = accounts.length == 1
+      ? accounts.single
+      : await chooseAccount(context, accounts);
+  if (account == null || !context.mounted) return;
+  final month = await Navigator.push(
+    context,
+    MaterialPageRoute<DateTime>(
+      builder: (_) => BillForm(accountId: account.id),
+    ),
+  );
+  if (month == null) return;
+  messenger.showSnackBar(
+    SnackBar(
+      content: Text('${formatMonth(month)} bill added to ${account.nickname}'),
+      duration: const Duration(seconds: 3),
+    ),
+  );
 }
 
 class _Accounts extends StatelessWidget {
@@ -80,8 +116,15 @@ class _Accounts extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         AccountsHero(accounts: accounts),
-        const SizedBox(height: Gap.lg),
-        const SectionHeader('Your accounts'),
+        const SizedBox(height: Gap.md),
+        SectionHeader(
+          'Your accounts',
+          action: TextButton.icon(
+            onPressed: () => _addAccount(context),
+            icon: const Icon(Icons.add),
+            label: const Text('Add account'),
+          ),
+        ),
         for (final (i, account) in accounts.indexed)
           Padding(
             key: ValueKey(account.id),
@@ -94,39 +137,31 @@ class _Accounts extends StatelessWidget {
 }
 
 class _BottomBar extends StatelessWidget {
-  const _BottomBar({required this.prominent});
+  const _BottomBar({required this.accounts, required this.canAddBill});
 
-  /// True when adding an account is the only thing to do.
-  final bool prominent;
+  /// Null until they have loaded, or when they cannot be read.
+  final List<SavedAccount>? accounts;
+  final bool canAddBill;
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final scheme = theme.colorScheme;
+    final accounts = this.accounts;
+    // A bill needs an account to go to.
+    final needsAccount = accounts != null && accounts.isEmpty;
     return BottomActionBar(
       child: Column(
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           FilledButton.icon(
-            style: prominent
-                ? null
-                : FilledButton.styleFrom(
-                    backgroundColor: scheme.primaryContainer,
-                    foregroundColor: scheme.onPrimaryContainer,
-                  ),
-            onPressed: () {
-              // "Home added" would cover the next screen's button.
-              ScaffoldMessenger.of(context).clearSnackBars();
-              Navigator.push(
-                context,
-                MaterialPageRoute<void>(
-                  builder: (_) => const AddAccountScreen(),
-                ),
-              );
-            },
+            onPressed: needsAccount
+                ? () => _addAccount(context)
+                : accounts != null && canAddBill
+                ? () => _addBill(context, accounts)
+                : null,
             icon: const Icon(Icons.add),
-            label: const Text('Add account'),
+            label: Text(needsAccount ? 'Add account' : 'Add bill'),
           ),
           const SizedBox(height: Gap.sm),
           Text(

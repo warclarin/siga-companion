@@ -55,6 +55,14 @@ void main() {
     await tester.pumpAndSettle();
   }
 
+  testWidgets('says what the account number is for', (tester) async {
+    await open(tester);
+    expect(
+      find.text('Printed on your bill. Copied when you pay.'),
+      findsOneWidget,
+    );
+  });
+
   testWidgets('saves a nickname on its own', (tester) async {
     await open(tester);
     await tester.enterText(nickname, ' Farm ');

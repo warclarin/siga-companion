@@ -12,6 +12,7 @@ import '../../providers.dart';
 import '../payment/payment_sheet.dart';
 import 'bill_form.dart';
 import 'bill_row.dart';
+import 'overdue_pill.dart';
 
 class BillsTab extends ConsumerStatefulWidget {
   const BillsTab({super.key, required this.accountId});
@@ -226,11 +227,7 @@ class _UnpaidHero extends StatelessWidget {
         AmountText(formatPeso(total)),
         if (overdue > 0) ...[
           const SizedBox(height: Gap.md),
-          StatusPill(
-            label: '$overdue ${overdue == 1 ? 'bill' : 'bills'} overdue',
-            icon: Icons.error_outline,
-            tone: Tone.danger,
-          ),
+          OverduePill(overdue),
         ] else if (due != null) ...[
           const SizedBox(height: Gap.sm),
           Text(due, style: text.titleMedium),

@@ -17,6 +17,7 @@ class AppCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
     final radius = BorderRadius.circular(Corner.lg);
     return DecoratedBox(
       decoration: BoxDecoration(
@@ -30,8 +31,11 @@ class AppCard extends StatelessWidget {
         ],
       ),
       child: Material(
-        color: Theme.of(context).colorScheme.surfaceContainerLowest,
-        borderRadius: radius,
+        color: scheme.surfaceContainerLowest,
+        shape: RoundedRectangleBorder(
+          borderRadius: radius,
+          side: BorderSide(color: scheme.primary.withValues(alpha: 0.08)),
+        ),
         clipBehavior: Clip.antiAlias,
         child: InkWell(
           onTap: onTap,
@@ -60,13 +64,45 @@ class HeroPanel extends StatelessWidget {
           displayColor: colors.onHero,
         ),
       ),
-      child: Material(
-        color: colors.hero,
-        borderRadius: BorderRadius.circular(Corner.lg),
-        textStyle: theme.textTheme.bodyMedium?.copyWith(color: colors.onHero),
-        child: IconTheme.merge(
-          data: IconThemeData(color: colors.onHero),
-          child: Padding(padding: const EdgeInsets.all(Gap.lg), child: child),
+      child: DecoratedBox(
+        decoration: BoxDecoration(
+          borderRadius: BorderRadius.circular(Corner.lg),
+          gradient: LinearGradient(
+            begin: Alignment.topLeft,
+            end: Alignment.bottomRight,
+            colors: [colors.heroLight, colors.hero],
+          ),
+          boxShadow: [
+            BoxShadow(
+              color: colors.heroShadow,
+              blurRadius: 24,
+              offset: const Offset(0, 12),
+            ),
+          ],
+        ),
+        child: DecoratedBox(
+          // A soft glow in the corner, away from the text.
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(Corner.lg),
+            gradient: RadialGradient(
+              center: Alignment.topRight,
+              radius: 1.2,
+              colors: [colors.heroGlow, colors.heroGlow.withValues(alpha: 0)],
+            ),
+          ),
+          child: Material(
+            type: MaterialType.transparency,
+            textStyle: theme.textTheme.bodyMedium?.copyWith(
+              color: colors.onHero,
+            ),
+            child: IconTheme.merge(
+              data: IconThemeData(color: colors.onHero),
+              child: Padding(
+                padding: const EdgeInsets.all(Gap.lg),
+                child: child,
+              ),
+            ),
+          ),
         ),
       ),
     );
@@ -96,7 +132,7 @@ class AmountText extends StatelessWidget {
   );
 }
 
-enum Tone { neutral, accent, success, danger }
+enum Tone { neutral, accent, success, warning, danger }
 
 extension ToneColors on Tone {
   (Color background, Color foreground) resolve(BuildContext context) {
@@ -106,6 +142,7 @@ extension ToneColors on Tone {
       Tone.neutral => (scheme.surfaceContainerHighest, scheme.onSurface),
       Tone.accent => (scheme.primaryContainer, scheme.onPrimaryContainer),
       Tone.success => (colors.successContainer, colors.success),
+      Tone.warning => (colors.warningContainer, colors.warning),
       Tone.danger => (scheme.errorContainer, scheme.onErrorContainer),
     };
   }
@@ -151,22 +188,29 @@ class StatusPill extends StatelessWidget {
   }
 }
 
-/// A decorative icon on a soft square.
+/// A decorative icon on a square: soft in a [tone], or vivid in a [color].
 class IconTile extends StatelessWidget {
   const IconTile(
     this.icon, {
     super.key,
     this.tone = Tone.accent,
+    this.color,
     this.size = 48,
   });
 
   final IconData icon;
   final Tone tone;
+
+  /// Dark enough for a white icon.
+  final Color? color;
   final double size;
 
   @override
   Widget build(BuildContext context) {
-    final (background, foreground) = tone.resolve(context);
+    final color = this.color;
+    final (background, foreground) = color == null
+        ? tone.resolve(context)
+        : (color, Colors.white);
     return ExcludeSemantics(
       child: Container(
         width: size,
@@ -174,6 +218,13 @@ class IconTile extends StatelessWidget {
         decoration: BoxDecoration(
           color: background,
           borderRadius: BorderRadius.circular(size / 3),
+          gradient: color == null
+              ? null
+              : LinearGradient(
+                  begin: Alignment.topLeft,
+                  end: Alignment.bottomRight,
+                  colors: [Color.lerp(color, Colors.white, 0.15)!, color],
+                ),
         ),
         child: Icon(icon, size: size / 2, color: foreground),
       ),
@@ -182,20 +233,30 @@ class IconTile extends StatelessWidget {
 }
 
 class SectionHeader extends StatelessWidget {
-  const SectionHeader(this.title, {super.key, this.subtitle});
+  const SectionHeader(this.title, {super.key, this.subtitle, this.action});
 
   final String title;
   final String? subtitle;
 
+  /// A button on the title's line, with its own space around it.
+  final Widget? action;
+
   @override
   Widget build(BuildContext context) {
     final text = Theme.of(context).textTheme;
+    final heading = Semantics(
+      header: true,
+      child: Text(title, style: text.titleLarge),
+    );
     return Padding(
-      padding: const EdgeInsets.only(bottom: 12),
+      padding: EdgeInsets.only(bottom: action == null ? 12 : Gap.xs),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Semantics(header: true, child: Text(title, style: text.titleLarge)),
+          if (action case final action?)
+            SpreadRow(heading, action)
+          else
+            heading,
           if (subtitle case final subtitle?)
             Text(subtitle, style: text.bodySmall),
         ],
@@ -227,7 +288,12 @@ class EmptyState extends StatelessWidget {
       child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
-          IconTile(icon, tone: tone, size: 72),
+          IconTile(
+            icon,
+            tone: tone,
+            color: tone == Tone.accent ? AppColors.of(context).heroLight : null,
+            size: 72,
+          ),
           const SizedBox(height: Gap.lg),
           Text(title, style: text.titleLarge, textAlign: TextAlign.center),
           const SizedBox(height: Gap.sm),

@@ -9,6 +9,7 @@ import 'package:siga_companion/data/models/saved_account.dart';
 import 'package:siga_companion/features/account_detail/account_detail_screen.dart';
 import 'package:siga_companion/features/accounts/account_card.dart';
 import 'package:siga_companion/features/accounts/add_account_screen.dart';
+import 'package:siga_companion/features/bills/bill_form.dart';
 
 import '../../helpers.dart';
 
@@ -62,6 +63,110 @@ void main() {
     expect(find.byType(AddAccountScreen), findsOneWidget);
   });
 
+  group('Add bill', () {
+    final addBill = find.widgetWithText(FilledButton, 'Add bill');
+
+    Future<void> save(WidgetTester tester) async {
+      await tester.enterText(find.byType(TextFormField).first, '1500');
+      await tester.tap(find.text('Save bill'));
+      await tester.pumpAndSettle();
+    }
+
+    testWidgets('goes straight to the form with one account', (tester) async {
+      await pumpApp(tester, accounts: const [home]);
+      await tester.tap(addBill);
+      await tester.pumpAndSettle();
+      expect(find.byType(BillForm), findsOneWidget);
+      await save(tester);
+
+      expect(find.text('Dec 2026 bill added to Home'), findsOneWidget);
+      expect(inCard('Home', find.text('₱1,500.00')), findsOneWidget);
+      expect((await BillsStore().load()).single.accountId, 'home');
+    });
+
+    testWidgets('asks which account with several', (tester) async {
+      await pumpApp(tester, accounts: const [home, _rental]);
+      await tester.tap(addBill);
+      await tester.pumpAndSettle();
+      expect(find.byType(BillForm), findsNothing);
+      expect(find.text('Which account is the bill for?'), findsOneWidget);
+      await tester.tap(
+        find.descendant(
+          of: find.byType(BottomSheet),
+          matching: find.text('Rental'),
+        ),
+      );
+      await tester.pumpAndSettle();
+      await save(tester);
+      expect(find.text('Dec 2026 bill added to Rental'), findsOneWidget);
+      expect((await BillsStore().load()).single.accountId, 'rental');
+    });
+
+    testWidgets('leaves everything alone when the user backs out', (
+      tester,
+    ) async {
+      await pumpApp(tester, accounts: const [home, _rental]);
+      await tester.tap(addBill);
+      await tester.pumpAndSettle();
+      await tester.tapAt(const Offset(10, 10));
+      await tester.pumpAndSettle();
+      expect(find.byType(BillForm), findsNothing);
+
+      await tester.tap(addBill);
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Rental').last);
+      await tester.pumpAndSettle();
+      await tester.pageBack();
+      await tester.pumpAndSettle();
+      expect(find.byType(SnackBar), findsNothing);
+      expect(await BillsStore().load(), isEmpty);
+    });
+
+    testWidgets('is not offered without an account', (tester) async {
+      await pumpApp(tester);
+      expect(addBill, findsNothing);
+    });
+
+    testWidgets('is off when the bills cannot be read', (tester) async {
+      await pumpApp(tester, accounts: const [home], rawBills: 'damaged');
+      expect(tester.widget<FilledButton>(addBill).onPressed, isNull);
+    });
+
+    testWidgets('is off when the accounts cannot be read', (tester) async {
+      await pumpDamagedAccounts(tester);
+      expect(tester.widget<FilledButton>(addBill).onPressed, isNull);
+    });
+
+    testWidgets('choosing an account fits 320 px at 2x text', (tester) async {
+      useNarrowLargeText(tester);
+      await pumpApp(
+        tester,
+        accounts: const [
+          SavedAccount(
+            id: 'a',
+            nickname: 'A nickname thirty letters long',
+            accountNumber: '1000000001',
+          ),
+          _rental,
+          SavedAccount(id: 'c', nickname: 'Store'),
+          SavedAccount(id: 'd', nickname: 'Farm'),
+        ],
+      );
+      await tester.tap(addBill);
+      await tester.pumpAndSettle();
+      await expectLater(tester, meetsGuideline(androidTapTargetGuideline));
+      final farm = find.descendant(
+        of: find.byType(BottomSheet),
+        matching: find.text('Farm'),
+      );
+      await tester.ensureVisible(farm);
+      await tester.pumpAndSettle();
+      await tester.tap(farm);
+      await tester.pumpAndSettle();
+      expect(find.byType(BillForm), findsOneWidget);
+    });
+  });
+
   testWidgets('each card shows its unpaid total and status', (tester) async {
     useTallScreen(tester);
     await pumpApp(
@@ -97,24 +202,22 @@ void main() {
 
     expect(inCard('Home', find.text('Account 1000000001')), findsOneWidget);
     expect(inCard('Home', find.text('₱300.00')), findsOneWidget);
-    expect(inCard('Home', find.text('2 bills overdue')), findsOneWidget);
+    expect(inCard('Home', find.text('2 of 3 bills overdue')), findsOneWidget);
 
     expect(inCard('Rental', find.textContaining('Account')), findsNothing);
     expect(inCard('Rental', find.text('₱200.00')), findsOneWidget);
-    expect(
-      inCard('Rental', find.text('Unpaid, due Dec 25, 2026')),
-      findsOneWidget,
-    );
+    expect(inCard('Rental', find.text('Due Dec 25, 2026')), findsOneWidget);
 
-    expect(inCard('Store', find.text('₱0.00')), findsOneWidget);
+    // Nothing to pay needs no amount.
+    expect(inCard('Store', find.textContaining('₱')), findsNothing);
     expect(inCard('Store', find.text('Paid up')), findsOneWidget);
 
     expect(inCard('Farm', find.text('No bills yet')), findsOneWidget);
     expect(inCard('Farm', find.textContaining('₱')), findsNothing);
 
     // A bill for nothing still counts, and it has no due date.
-    // Above the amount and in the status.
-    expect(inCard('Shop', find.text('Unpaid')), findsNWidgets(2));
+    expect(inCard('Shop', find.text('₱0.00')), findsOneWidget);
+    expect(inCard('Shop', find.text('Unpaid')), findsOneWidget);
     expect(inCard('Shop', find.text('Paid up')), findsNothing);
   });
 
@@ -265,7 +368,7 @@ void main() {
         ],
       ),
       (
-        'Unpaid, due Dec 28, 2026',
+        'Due Dec 28, 2026',
         [bill('1', period: december, dueDate: DateTime(2026, 12, 28))],
       ),
       ('Paid up', [bill('1', period: december, paid: true)]),
@@ -288,7 +391,7 @@ void main() {
         final pill = inCard(nickname, find.text(status));
         await tester.scrollUntilVisible(pill, 50);
         expect(pill, findsOneWidget);
-        expect(find.text('Add account').hitTestable(), findsOneWidget);
+        expect(find.text('Add bill').hitTestable(), findsOneWidget);
       });
     }
 

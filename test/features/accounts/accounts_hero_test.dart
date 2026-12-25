@@ -24,21 +24,34 @@ void main() {
   final paid = bill('3', period: december, dueDate: past, paid: true);
   final deletedAccounts = bill('4', accountId: 'gone', period: december);
 
-  for (final (bills, total, detail) in [
-    ([unpaid, paid], '₱18,742.60', '1 unpaid bill'),
-    ([overdue, paid], '₱2,184.35', '1 overdue bill'),
+  for (final (bills, total, count, late) in [
+    ([unpaid, paid], '₱18,742.60', '1 unpaid bill', null),
+    ([overdue, paid], '₱2,184.35', null, '1 bill overdue'),
     (
       [overdue, unpaid, deletedAccounts],
       '₱20,926.95',
-      '2 unpaid bills, including 1 overdue',
+      '2 unpaid bills',
+      '1 bill overdue',
     ),
     // The status comes from the bills, not from the amount.
-    ([bill('5', period: december, amount: 0)], '₱0.00', '1 unpaid bill'),
+    ([bill('5', period: december, amount: 0)], '₱0.00', '1 unpaid bill', null),
   ]) {
-    testWidgets('owed: $total, $detail', (tester) async {
+    testWidgets('owed: $total, $count, $late', (tester) async {
       await pumpApp(tester, accounts: accounts, bills: bills);
       expect(inHero(find.text(total)), findsOneWidget);
-      expect(inHero(find.text(detail)), findsOneWidget);
+      expect(
+        inHero(find.textContaining('unpaid bill')),
+        count == null ? findsNothing : findsOneWidget,
+      );
+      if (count != null) expect(inHero(find.text(count)), findsOneWidget);
+      // Overdue stands out the same way as on the account screen.
+      expect(
+        inHero(find.byType(StatusPill)),
+        late == null ? findsNothing : findsOneWidget,
+      );
+      if (late != null) {
+        expect(inHero(find.widgetWithText(StatusPill, late)), findsOneWidget);
+      }
       expect(find.byType(SuccessMark), findsNothing);
     });
   }
@@ -47,7 +60,7 @@ void main() {
     await pumpApp(tester, accounts: accounts, bills: [deletedAccounts]);
     expect(inHero(find.text('No bills yet')), findsOneWidget);
     expect(
-      inHero(find.text('Open an account to add its first bill.')),
+      inHero(find.text('Add your first bill to see what is due.')),
       findsOneWidget,
     );
     expect(inHero(find.textContaining('₱')), findsNothing);

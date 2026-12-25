@@ -123,7 +123,7 @@ class _PaymentSheetState extends ConsumerState<_PaymentSheet> {
           ),
           if (widget.overdue)
             Text(
-              'This bill is overdue, so there may be a penalty on top.',
+              'This bill is overdue. A penalty may apply.',
               style: text.bodySmall,
             ),
           const Divider(height: Gap.lg),
@@ -139,16 +139,18 @@ class _PaymentSheetState extends ConsumerState<_PaymentSheet> {
               onCopy: () async => _show(await _copy('Account number', number)),
             ),
           const SizedBox(height: Gap.lg),
+          for (final (i, step) in [
+            'Open a wallet below. The '
+                '${number.isEmpty ? 'amount' : 'account number'} is copied '
+                'for you.',
+            'Choose your electric cooperative as the biller.',
+            number.isEmpty
+                ? 'Enter the account number, paste the amount, and pay.'
+                : 'Paste the account number, enter the amount, and pay.',
+          ].indexed)
+            _Step(number: i + 1, text: step),
           Text(
-            'Opening a wallet also copies the '
-            '${number.isEmpty ? 'amount' : 'account number'}. There, choose '
-            'your electric cooperative as the biller, paste it, and check the '
-            'details.',
-          ),
-          const SizedBox(height: Gap.sm),
-          Text(
-            'You make the payment yourself in the wallet. SIGA Companion '
-            'cannot see or confirm it.',
+            'You make the payment in the wallet. This app cannot see it.',
             style: text.bodySmall,
           ),
           if (_message case final message?) ...[
@@ -199,6 +201,28 @@ class _PaymentSheetState extends ConsumerState<_PaymentSheet> {
       ),
     );
   }
+}
+
+class _Step extends StatelessWidget {
+  const _Step({required this.number, required this.text});
+
+  final int number;
+  final String text;
+
+  @override
+  Widget build(BuildContext context) => MergeSemantics(
+    child: Padding(
+      padding: const EdgeInsets.only(bottom: Gap.sm),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        spacing: Gap.sm,
+        children: [
+          Text('$number.', style: Theme.of(context).textTheme.titleMedium),
+          Expanded(child: Text(text)),
+        ],
+      ),
+    ),
+  );
 }
 
 class _CopyRow extends StatelessWidget {

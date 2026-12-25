@@ -1,6 +1,7 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:siga_companion/core/theme.dart';
+import 'package:siga_companion/features/accounts/nickname.dart';
 
 double contrast(Color a, Color b) {
   final (x, y) = (a.computeLuminance(), b.computeLuminance());
@@ -30,11 +31,34 @@ void main() {
         ('success on card', c.success, card),
         ('success pill', c.success, c.successContainer),
         ('hero', c.onHero, c.hero),
+        ('hero, light end', c.onHero, c.heroLight),
+        ('warning pill', c.warning, c.warningContainer),
       ]) {
         expect(
           contrast(text, background),
           greaterThanOrEqualTo(4.5),
           reason: name,
+        );
+      }
+    });
+
+    test('account icons stand out in ${brightness.name} mode', () {
+      final card = buildTheme(brightness).colorScheme.surfaceContainerLowest;
+      final colors = {
+        for (final name in ['Home', 'Rental', 'Store', 'Farm'])
+          name: AccountKind.of(name).color,
+      };
+      expect(colors.values.toSet(), hasLength(4));
+      for (final MapEntry(key: name, value: color) in colors.entries) {
+        expect(
+          contrast(Colors.white, color),
+          greaterThanOrEqualTo(3),
+          reason: '$name icon',
+        );
+        expect(
+          contrast(color, card),
+          greaterThanOrEqualTo(3),
+          reason: '$name on card',
         );
       }
     });

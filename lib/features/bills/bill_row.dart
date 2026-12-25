@@ -171,6 +171,6 @@ class _BillSummary extends StatelessWidget {
       : const StatusPill(
           label: 'Unpaid',
           icon: Icons.schedule,
-          tone: Tone.accent,
+          tone: Tone.warning,
         );
 }

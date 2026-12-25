@@ -20,7 +20,7 @@ void main() {
       bills: [due],
       clock: () => now,
     );
-    expect(find.text('Unpaid, due Dec 25, 2026'), findsOneWidget);
+    expect(find.text('Due Dec 25, 2026'), findsOneWidget);
     await tester.tap(find.text('Home'));
     await tester.pumpAndSettle();
     expect(find.text('Due today'), findsOneWidget);
@@ -40,8 +40,8 @@ void main() {
 
     await tester.pageBack();
     await tester.pumpAndSettle();
-    expect(find.text('1 bill overdue'), findsOneWidget);
-    expect(find.text('1 overdue bill'), findsOneWidget);
+    // On the total and on the card.
+    expect(find.text('1 bill overdue'), findsNWidgets(2));
   });
 
   testWidgets('a bill becomes overdue at midnight while the app is open', (
@@ -58,6 +58,6 @@ void main() {
     now = DateTime(2026, 12, 26);
     await tester.pump(const Duration(minutes: 1));
     await tester.pumpAndSettle();
-    expect(find.text('1 overdue bill'), findsOneWidget);
+    expect(find.text('1 bill overdue'), findsNWidgets(2));
   });
 }

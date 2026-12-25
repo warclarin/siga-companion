@@ -9,6 +9,7 @@ import '../../data/models/bill.dart';
 import '../../data/models/saved_account.dart';
 import '../../providers.dart';
 import '../account_detail/account_detail_screen.dart';
+import '../bills/overdue_pill.dart';
 import 'add_account_screen.dart';
 import 'nickname.dart';
 
@@ -54,71 +55,51 @@ class AccountCard extends ConsumerWidget {
         .requireValue;
     // At large text sizes the words need the room more than the picture does.
     final showIcon = MediaQuery.textScalerOf(context).scale(16) <= 24;
+    final kind = AccountKind.of(account.nickname);
+    final unpaid = bills.any((bill) => !bill.paid);
     return AppCard(
       onTap: () => _open(context, AccountDetailScreen(account: account)),
       // The menu button brings its own space on the right.
-      padding: const EdgeInsets.fromLTRB(Gap.md, 12, Gap.xs, Gap.md),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
+      padding: const EdgeInsets.fromLTRB(Gap.md, 12, Gap.xs, 12),
+      child: Row(
         children: [
-          Row(
-            children: [
-              if (showIcon) ...[
-                IconTile(iconForNickname(account.nickname)),
-                const SizedBox(width: 12),
-              ],
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(account.nickname, style: text.titleMedium),
-                    if (account.accountNumber.isNotEmpty)
-                      Text(
-                        'Account ${account.accountNumber}',
-                        style: text.bodySmall,
-                      ),
-                  ],
+          if (showIcon) ...[
+            IconTile(kind.icon, color: kind.color),
+            const SizedBox(width: 12),
+          ],
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                SpreadRow(
+                  Text(account.nickname, style: text.titleMedium),
+                  unpaid
+                      ? AmountText(formatPeso(total), style: text.titleMedium)
+                      : const SizedBox.shrink(),
                 ),
-              ),
-              PopupMenuButton<_Action>(
-                tooltip: 'Options for ${account.nickname}',
-                onSelected: (action) => switch (action) {
-                  _Action.edit => _open(
-                    context,
-                    AddAccountScreen(account: account),
+                if (account.accountNumber.isNotEmpty)
+                  Text(
+                    'Account ${account.accountNumber}',
+                    style: text.bodySmall,
                   ),
-                  _Action.delete => _delete(context, ref, bills.length),
-                },
-                itemBuilder: (_) => const [
-                  PopupMenuItem(value: _Action.edit, child: Text('Edit')),
-                  PopupMenuItem(value: _Action.delete, child: Text('Delete')),
-                ],
-              ),
-            ],
-          ),
-          const SizedBox(height: 12),
-          Padding(
-            padding: const EdgeInsets.only(right: 12),
-            child: SizedBox(
-              width: double.infinity,
-              child: Wrap(
-                alignment: WrapAlignment.spaceBetween,
-                crossAxisAlignment: WrapCrossAlignment.end,
-                spacing: Gap.md,
-                runSpacing: Gap.sm,
-                children: [
-                  if (bills.isNotEmpty)
-                    Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text('Unpaid', style: text.bodySmall),
-                        AmountText(formatPeso(total), style: text.titleLarge),
-                      ],
-                    ),
-                  _statusPill(bills, ref.watch(todayProvider)),
-                ],
-              ),
+                const SizedBox(height: Gap.sm),
+                _status(bills, ref.watch(todayProvider)),
+              ],
             ),
+          ),
+          PopupMenuButton<_Action>(
+            tooltip: 'Options for ${account.nickname}',
+            onSelected: (action) => switch (action) {
+              _Action.edit => _open(
+                context,
+                AddAccountScreen(account: account),
+              ),
+              _Action.delete => _delete(context, ref, bills.length),
+            },
+            itemBuilder: (_) => const [
+              PopupMenuItem(value: _Action.edit, child: Text('Edit')),
+              PopupMenuItem(value: _Action.delete, child: Text('Delete')),
+            ],
           ),
         ],
       ),
@@ -126,35 +107,31 @@ class AccountCard extends ConsumerWidget {
   }
 }
 
-StatusPill _statusPill(List<Bill> bills, DateTime today) {
+Widget _status(List<Bill> bills, DateTime today) {
   if (bills.isEmpty) {
     return const StatusPill(
       label: 'No bills yet',
       icon: Icons.receipt_long_outlined,
     );
   }
-  final overdue = bills.where((bill) => isOverdue(bill, today)).length;
-  if (overdue > 0) {
-    return StatusPill(
-      label: '$overdue ${overdue == 1 ? 'bill' : 'bills'} overdue',
-      icon: Icons.error_outline,
-      tone: Tone.danger,
+  final unpaid = [
+    for (final bill in bills)
+      if (!bill.paid) bill,
+  ];
+  if (unpaid.isEmpty) {
+    return const StatusPill(
+      label: 'Paid up',
+      icon: Icons.check_circle_outline,
+      tone: Tone.success,
     );
   }
-  final unpaid = bills.where((bill) => !bill.paid);
-  if (unpaid.isNotEmpty) {
-    final dueDates = [for (final bill in unpaid) ?bill.dueDate]..sort();
-    return StatusPill(
-      label: dueDates.isEmpty
-          ? 'Unpaid'
-          : 'Unpaid, due ${formatDate(dueDates.first)}',
-      icon: Icons.schedule,
-      tone: Tone.accent,
-    );
-  }
-  return const StatusPill(
-    label: 'Paid up',
-    icon: Icons.check_circle_outline,
-    tone: Tone.success,
+  final overdue = unpaid.where((bill) => isOverdue(bill, today)).length;
+  if (overdue > 0) return OverduePill(overdue, of: unpaid.length);
+  // Unpaid bills run by due date.
+  final due = unpaid.first.dueDate;
+  return StatusPill(
+    label: due == null ? 'Unpaid' : 'Due ${formatDate(due)}',
+    icon: Icons.schedule,
+    tone: Tone.warning,
   );
 }

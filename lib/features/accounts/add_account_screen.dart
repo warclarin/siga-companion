@@ -137,11 +137,7 @@ class _AddAccountScreenState extends ConsumerState<AddAccountScreen> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
-                    const Text(
-                      'Give the account a name you will recognize. The number '
-                      'is printed on your bill, if you want to keep it here '
-                      'too.',
-                    ),
+                    const Text('Give the account a name you will recognize.'),
                     const SizedBox(height: Gap.lg),
                     NicknameField(
                       key: _nicknameKey,
@@ -159,6 +155,9 @@ class _AddAccountScreenState extends ConsumerState<AddAccountScreen> {
                       textInputAction: TextInputAction.done,
                       decoration: const InputDecoration(
                         labelText: 'Account number (optional)',
+                        helperText:
+                            'Printed on your bill. Copied when you pay.',
+                        helperMaxLines: 3,
                       ),
                       onFieldSubmitted: (_) => _submit(),
                     ),
@@ -216,23 +215,28 @@ class _Suggestions extends StatelessWidget {
           builder: (_, _) => Wrap(
             spacing: Gap.sm,
             children: [
-              for (final MapEntry(key: option, value: icon)
-                  in nicknameSuggestions.entries)
-                ChoiceChip(
-                  // The selected chip shows a check mark there instead.
-                  avatar: controller.text.trim() == option ? null : Icon(icon),
-                  label: Text(option),
-                  selected: controller.text.trim() == option,
-                  onSelected: enabled ? (_) => controller.text = option : null,
-                  materialTapTargetSize: MaterialTapTargetSize.padded,
-                  labelStyle: theme.textTheme.labelMedium,
-                  backgroundColor: scheme.surfaceContainerLowest,
-                  selectedColor: scheme.primaryContainer,
-                  side: BorderSide(color: scheme.outlineVariant),
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(Corner.sm),
+              for (final AccountKind(:suggestion, :icon, :color)
+                  in AccountKind.values)
+                if (suggestion case final option?)
+                  ChoiceChip(
+                    // The selected chip shows a check mark there instead.
+                    avatar: controller.text.trim() == option
+                        ? null
+                        : Icon(icon, color: color),
+                    label: Text(option),
+                    selected: controller.text.trim() == option,
+                    onSelected: enabled
+                        ? (_) => controller.text = option
+                        : null,
+                    materialTapTargetSize: MaterialTapTargetSize.padded,
+                    labelStyle: theme.textTheme.labelMedium,
+                    backgroundColor: scheme.surfaceContainerLowest,
+                    selectedColor: scheme.primaryContainer,
+                    side: BorderSide(color: scheme.outlineVariant),
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(Corner.sm),
+                    ),
                   ),
-                ),
             ],
           ),
         ),

@@ -7,6 +7,7 @@ import '../../core/widgets/surfaces.dart';
 import '../../data/models/bill.dart';
 import '../../data/models/saved_account.dart';
 import '../../providers.dart';
+import '../bills/overdue_pill.dart';
 
 /// Answers "what do I owe altogether?". Only for use once the bills have
 /// loaded.
@@ -33,25 +34,24 @@ class AccountsHero extends ConsumerWidget {
     } else {
       content = _Owed(
         total: ref.watch(totalDueProvider).requireValue,
-        detail: _countBills(unpaid, overdue),
+        unpaid: unpaid,
+        overdue: overdue,
       );
     }
     return HeroPanel(child: MergeSemantics(child: content));
   }
 }
 
-String _countBills(int unpaid, int overdue) {
-  final bills = unpaid == 1 ? 'bill' : 'bills';
-  if (overdue == unpaid) return '$overdue overdue $bills';
-  final including = overdue == 0 ? '' : ', including $overdue overdue';
-  return '$unpaid unpaid $bills$including';
-}
-
 class _Owed extends StatelessWidget {
-  const _Owed({required this.total, required this.detail});
+  const _Owed({
+    required this.total,
+    required this.unpaid,
+    required this.overdue,
+  });
 
   final double total;
-  final String detail;
+  final int unpaid;
+  final int overdue;
 
   @override
   Widget build(BuildContext context) => Column(
@@ -61,7 +61,16 @@ class _Owed extends StatelessWidget {
       const SizedBox(height: Gap.xs),
       AmountText(formatPeso(total)),
       const SizedBox(height: Gap.sm),
-      Text(detail),
+      Wrap(
+        crossAxisAlignment: WrapCrossAlignment.center,
+        spacing: 12,
+        runSpacing: Gap.sm,
+        children: [
+          if (unpaid > overdue)
+            Text('$unpaid unpaid ${unpaid == 1 ? 'bill' : 'bills'}'),
+          if (overdue > 0) OverduePill(overdue),
+        ],
+      ),
     ],
   );
 }
@@ -75,7 +84,7 @@ class _NoBills extends StatelessWidget {
     children: [
       AmountText('No bills yet'),
       SizedBox(height: Gap.xs),
-      Text('Open an account to add its first bill.'),
+      Text('Add your first bill to see what is due.'),
     ],
   );
 }
