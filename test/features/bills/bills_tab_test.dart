@@ -1,13 +1,21 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:siga_companion/core/theme.dart';
 import 'package:siga_companion/core/widgets/surfaces.dart';
+import 'package:siga_companion/data/bills_store.dart';
 import 'package:siga_companion/data/models/bill.dart';
 import 'package:siga_companion/features/bills/bill_form.dart';
 import 'package:siga_companion/features/bills/bill_row.dart';
 import 'package:siga_companion/features/bills/bills_tab.dart';
+import 'package:siga_companion/providers.dart';
 
 import '../../helpers.dart';
 import 'saved_bills.dart';
+
+class _ReadOnlyStore extends BillsStore {
+  @override
+  Future<void> save(List<Bill> bills) async => throw StateError('full');
+}
 
 const _screen = Scaffold(body: BillsTab(accountId: 'home'));
 
@@ -72,6 +80,49 @@ void main() {
     expect(top(find.text('Unpaid bills')), lessThan(top(_row('Dec 2026'))));
     expect(top(_row('Dec 2026')), lessThan(top(find.text('Paid bills'))));
     expect(top(find.text('Paid bills')), lessThan(top(_row('Nov 2026'))));
+  });
+
+  testWidgets('unpaid bills run by due date, so overdue ones come first', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(400, 1600);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    await pumpApp(
+      tester,
+      bills: [
+        bill('sep', period: DateTime(2026, 9)),
+        _december,
+        bill('aug', period: DateTime(2026, 8)),
+        bill('nov', period: DateTime(2026, 11), dueDate: DateTime(2026, 12, 4)),
+      ],
+      screen: _screen,
+    );
+    final tops = [
+      for (final month in ['Nov 2026', 'Dec 2026', 'Aug 2026', 'Sep 2026'])
+        tester.getTopLeft(_row(month)).dy,
+    ];
+    expect(tops, [...tops]..sort());
+  });
+
+  testWidgets('Add bill stands back while there is something to pay', (
+    tester,
+  ) async {
+    Color? fill() => tester
+        .widget<Material>(
+          find.descendant(
+            of: find.widgetWithText(FilledButton, 'Add bill'),
+            matching: find.byType(Material),
+          ),
+        )
+        .color;
+    final colors = buildTheme(Brightness.light).colorScheme;
+    await pumpApp(tester, bills: [_december], screen: _screen);
+    expect(fill(), colors.secondaryContainer);
+
+    await tester.tap(find.text('Mark as paid'));
+    await tester.pumpAndSettle();
+    expect(fill(), colors.primary);
   });
 
   testWidgets('only this account is counted', (tester) async {
@@ -200,6 +251,68 @@ void main() {
     expect(_inRow('Dec 2026', 'Unpaid'), findsOneWidget);
     saved = (await savedBills()).single;
     expect(saved.toJson(), _december.toJson());
+  });
+
+  testWidgets('marking as paid is confirmed, with an undo', (tester) async {
+    await pumpApp(tester, bills: [_december], screen: _screen);
+    await tester.tap(find.text('Mark as paid'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Dec 2026 marked as paid'), findsOneWidget);
+    // It must not cover the main button.
+    expect(
+      tester.getRect(find.byType(SnackBar)).bottom,
+      lessThanOrEqualTo(tester.getRect(find.byType(BottomActionBar)).top),
+    );
+
+    await tester.tap(find.text('Undo'));
+    await tester.pumpAndSettle();
+    expect(find.byType(SnackBar), findsNothing);
+    expect(_inRow('Dec 2026', 'Unpaid'), findsOneWidget);
+    expect((await savedBills()).single.toJson(), _december.toJson());
+  });
+
+  testWidgets('the paid message goes away by itself', (tester) async {
+    await pumpApp(tester, bills: [_december], screen: _screen);
+    await tester.tap(find.text('Mark as paid'));
+    await tester.pumpAndSettle();
+    await tester.pump(const Duration(seconds: 7));
+    await tester.pumpAndSettle();
+    expect(find.byType(SnackBar), findsNothing);
+  });
+
+  testWidgets('with a screen reader the undo waits', (tester) async {
+    tester.platformDispatcher.accessibilityFeaturesTestValue =
+        const FakeAccessibilityFeatures(accessibleNavigation: true);
+    addTearDown(tester.platformDispatcher.clearAccessibilityFeaturesTestValue);
+    await pumpApp(tester, bills: [_december], screen: _screen);
+    await tester.tap(find.text('Mark as paid'));
+    await tester.pumpAndSettle();
+    await tester.pump(const Duration(seconds: 30));
+    await tester.pumpAndSettle();
+    expect(find.text('Undo'), findsOneWidget);
+  });
+
+  testWidgets('undo is only offered for the last change', (tester) async {
+    await pumpApp(tester, bills: [_december], screen: _screen);
+    await tester.tap(find.text('Mark as paid'));
+    await tester.pumpAndSettle();
+    await _choose(tester, 'Dec 2026', 'Mark as unpaid');
+    expect(find.text('Undo'), findsNothing);
+  });
+
+  testWidgets('a failed save is not reported as paid', (tester) async {
+    await pumpApp(
+      tester,
+      bills: [_december],
+      screen: _screen,
+      overrides: [billsStoreProvider.overrideWithValue(_ReadOnlyStore())],
+    );
+    await tester.tap(find.text('Mark as paid'));
+    await tester.pumpAndSettle();
+    expect(find.text('The change could not be saved.'), findsOneWidget);
+    expect(find.textContaining('marked as paid'), findsNothing);
+    expect(_inRow('Dec 2026', 'Unpaid'), findsOneWidget);
   });
 
   testWidgets('a bill is deleted only after confirming', (tester) async {

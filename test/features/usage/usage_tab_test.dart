@@ -73,8 +73,8 @@ void main() {
       expect(find.text('₱11.50 per kWh'), findsOneWidget);
       expect(find.textContaining('rough figure'), findsOneWidget);
       expect(_months(tester), [
-        'Nov 2026: 100 kWh. The bill was ₱1,250.00, about ₱12.50 per kWh.',
         'Dec 2026: 200 kWh. The bill was ₱2,300.50, about ₱11.50 per kWh.',
+        'Nov 2026: 100 kWh. The bill was ₱1,250.00, about ₱12.50 per kWh.',
       ]);
     });
 
@@ -83,13 +83,13 @@ void main() {
     ) async {
       await _pump(tester, _monthly([50, 200, 100]));
 
-      final [first, second, third] = _shares(tester);
+      final [third, second, first] = _shares(tester);
       expect(first, moreOrLessEquals(0.25, epsilon: 0.01));
       expect(second, moreOrLessEquals(1, epsilon: 0.01));
       expect(third, moreOrLessEquals(0.5, epsilon: 0.01));
     });
 
-    testWidgets('months run oldest to newest whatever the entry order', (
+    testWidgets('months run newest to oldest whatever the entry order', (
       tester,
     ) async {
       await _pump(tester, [
@@ -99,11 +99,11 @@ void main() {
       ]);
 
       expect(_months(tester).map((label) => label.substring(0, 8)), [
-        'Oct 2025',
-        'Jan 2026',
         'Dec 2026',
+        'Jan 2026',
+        'Oct 2025',
       ]);
-      expect(_shares(tester), orderedEquals([..._shares(tester)]..sort()));
+      expect(_shares(tester), [1, closeTo(2 / 3, 0.01), closeTo(1 / 3, 0.01)]);
     });
 
     testWidgets('a bill without kWh has no bar but is mentioned', (
@@ -136,8 +136,8 @@ void main() {
       await _pump(tester, _monthly([0, 100]));
 
       expect(find.text('0 kWh'), findsOneWidget);
-      expect(_shares(tester).first, 0);
-      expect(_months(tester).first, 'Nov 2026: 0 kWh. The bill was ₱100.00.');
+      expect(_shares(tester).last, 0);
+      expect(_months(tester).last, 'Nov 2026: 0 kWh. The bill was ₱100.00.');
     });
 
     testWidgets('only zero months still show', (tester) async {
@@ -156,7 +156,7 @@ void main() {
       await _pump(tester, _monthly([900, for (var i = 0; i < 13; i++) 100]));
 
       expect(find.byType(UsageBar), findsNWidgets(12));
-      expect(_months(tester).first, startsWith('Jan 2026'));
+      expect(_months(tester).last, startsWith('Jan 2026'));
       expect(_shares(tester), everyElement(1));
 
       final button = find.widgetWithText(TextButton, 'Show 2 earlier months');
@@ -165,10 +165,12 @@ void main() {
       await tester.tap(button);
       await tester.pumpAndSettle();
       expect(find.byType(UsageBar), findsNWidgets(14));
-      expect(_months(tester).first, startsWith('Nov 2025'));
-      expect(_shares(tester).last, moreOrLessEquals(1 / 9, epsilon: 0.01));
+      expect(_months(tester).last, startsWith('Nov 2025'));
+      expect(_shares(tester).first, moreOrLessEquals(1 / 9, epsilon: 0.01));
 
-      await tester.tap(find.text('Show only the latest 12'));
+      final less = find.text('Show only the latest 12');
+      await tester.ensureVisible(less);
+      await tester.tap(less);
       await tester.pumpAndSettle();
       expect(find.byType(UsageBar), findsNWidgets(12));
     });
@@ -289,14 +291,20 @@ void main() {
       await _pump(tester, _monthly([50, 200, 0]), brightness: brightness);
 
       await expectLater(tester, meetsGuideline(textContrastGuideline));
-      final bar =
-          tester.widget<DecoratedBox>(_fill.first).decoration as BoxDecoration;
+      Color fill(int month) =>
+          (tester.widget<DecoratedBox>(_fill.at(month)).decoration
+                  as BoxDecoration)
+              .color!;
+      // The latest month, which the panel above is about, stands out.
+      expect(fill(0), isNot(fill(1)));
+      expect(fill(1), fill(2));
       final colors = buildTheme(brightness).colorScheme;
       for (final background in [
         colors.surfaceContainerLowest,
         colors.primaryContainer,
       ]) {
-        expect(_contrast(bar.color!, background), greaterThanOrEqualTo(3));
+        expect(_contrast(fill(0), background), greaterThanOrEqualTo(3));
+        expect(_contrast(fill(1), background), greaterThanOrEqualTo(3));
       }
     });
 

@@ -169,7 +169,8 @@ class BillsNotifier extends _SavedListNotifier<Bill> {
 // The providers below pass on loading and errors, so a screen never shows
 // "₱0.00 due" for bills it could not read.
 
-/// One account's bills: unpaid, then paid, each newest first.
+/// One account's bills: unpaid by due date, so overdue ones lead, then paid,
+/// newest first.
 final billsForAccountProvider = Provider.family<AsyncValue<List<Bill>>, String>(
   (ref, accountId) => ref
       .watch(billsProvider)
@@ -179,7 +180,9 @@ final billsForAccountProvider = Provider.family<AsyncValue<List<Bill>>, String>(
             ...bills
                 .where((b) => b.accountId == accountId && b.paid == paid)
                 .toList()
-              ..sort((a, b) => b.period.compareTo(a.period)),
+              ..sort(
+                paid ? (a, b) => b.period.compareTo(a.period) : _byDueDate,
+              ),
         ],
       ),
 );
@@ -220,6 +223,14 @@ final usageSeriesForAccountProvider =
             (bills) => [...bills]..sort((a, b) => a.period.compareTo(b.period)),
           ),
     );
+
+/// Earliest first. Bills without a due date go last, oldest first.
+int _byDueDate(Bill a, Bill b) => switch ((a.dueDate, b.dueDate)) {
+  (final x?, final y?) when x != y => x.compareTo(y),
+  (_?, null) => -1,
+  (null, _?) => 1,
+  _ => a.period.compareTo(b.period),
+};
 
 double _unpaidTotal(Iterable<Bill> bills) =>
     bills.where((b) => !b.paid).fold(0, (sum, b) => sum + b.amount);

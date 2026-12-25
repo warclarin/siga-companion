@@ -7,29 +7,61 @@ import '../../core/widgets/actions.dart';
 import '../../core/widgets/async_view.dart';
 import '../../core/widgets/surfaces.dart';
 import '../../data/models/bill.dart';
+import '../../data/models/saved_account.dart';
 import '../../providers.dart';
+import '../payment/payment_sheet.dart';
 import 'bill_form.dart';
 import 'bill_row.dart';
 
-class BillsTab extends ConsumerWidget {
+class BillsTab extends ConsumerStatefulWidget {
   const BillsTab({super.key, required this.accountId});
 
   final String accountId;
 
-  void _openForm(BuildContext context, [Bill? bill]) => Navigator.push(
+  @override
+  ConsumerState<BillsTab> createState() => _BillsTabState();
+}
+
+class _BillsTabState extends ConsumerState<BillsTab> {
+  /// Shows messages above the "Add bill" bar, and only on this tab.
+  final _messages = GlobalKey<ScaffoldMessengerState>();
+
+  void _openForm([Bill? bill]) => Navigator.push(
     context,
     MaterialPageRoute<void>(
-      builder: (_) => BillForm(accountId: accountId, bill: bill),
+      builder: (_) => BillForm(accountId: widget.accountId, bill: bill),
     ),
   );
 
-  Future<void> _delete(BuildContext context, WidgetRef ref, Bill bill) async {
+  Future<void> _setPaid(Bill bill, bool paid) async {
+    _messages.currentState?.clearSnackBars();
+    final saved = await saveOrWarn(
+      context,
+      () => ref.read(billsProvider.notifier).setPaid(bill.id, paid),
+    );
+    if (!saved || !paid || !mounted) return;
+    _messages.currentState?.showSnackBar(
+      SnackBar(
+        content: Text('${bill.periodLabel} marked as paid'),
+        duration: const Duration(seconds: 6),
+        // With a screen reader it takes longer to get to the button.
+        persist: MediaQuery.accessibleNavigationOf(context),
+        action: SnackBarAction(
+          label: 'Undo',
+          onPressed: () => _setPaid(bill, false),
+        ),
+      ),
+    );
+  }
+
+  Future<void> _delete(Bill bill) async {
     final confirmed = await confirmRemoval(
       context,
       title: 'Delete the ${bill.periodLabel} bill?',
       message: 'This cannot be undone.',
     );
-    if (!confirmed || !context.mounted) return;
+    if (!confirmed || !mounted) return;
+    _messages.currentState?.clearSnackBars();
     await saveOrWarn(
       context,
       () => ref.read(billsProvider.notifier).remove(bill.id),
@@ -37,56 +69,72 @@ class BillsTab extends ConsumerWidget {
   }
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final bills = ref.watch(billsForAccountProvider(accountId));
+  Widget build(BuildContext context) {
+    final bills = ref.watch(billsForAccountProvider(widget.accountId));
     final today = ref.watch(todayProvider);
-    // A row is gone as soon as its bill changes group, so its actions use this
-    // widget's context and ref.
+    final accounts = ref.watch(accountsProvider).value ?? <SavedAccount>[];
+    final accountNumber =
+        [
+          for (final account in accounts)
+            if (account.id == widget.accountId) account.accountNumber,
+        ].firstOrNull ??
+        '';
     BillRow row(Bill bill) => BillRow(
       key: ValueKey(bill.id),
       bill: bill,
       overdue: isOverdue(bill, today),
-      onEdit: () => _openForm(context, bill),
-      onSetPaid: (paid) => saveOrWarn(
+      onEdit: () => _openForm(bill),
+      onPay: () => showPaymentSheet(
         context,
-        () => ref.read(billsProvider.notifier).setPaid(bill.id, paid),
+        bill: bill,
+        overdue: isOverdue(bill, today),
+        accountNumber: accountNumber,
+        onMarkPaid: () => _setPaid(bill, true),
       ),
-      onDelete: () => _delete(context, ref, bill),
+      onSetPaid: (paid) => _setPaid(bill, paid),
+      onDelete: () => _delete(bill),
     );
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        Expanded(
-          child: AsyncView(
-            value: bills,
-            onRetry: () => ref.invalidate(billsProvider),
-            errorMessage: 'Could not load the bills.',
-            builder: (bills) => bills.isEmpty
-                ? const Center(
-                    child: SingleChildScrollView(
-                      child: EmptyState(
-                        icon: Icons.receipt_long_outlined,
-                        title: 'No bills yet',
-                        message:
-                            'Add your first bill to keep track of what is due '
-                            'and what you have paid.',
-                      ),
+    // Nothing can be saved while the bills cannot be read.
+    final add = bills.hasValue && !bills.hasError ? _openForm : null;
+    const addIcon = Icon(Icons.add);
+    const addLabel = Text('Add bill');
+    // Paying comes first, so then "Pay bill" is the button that stands out.
+    final somethingToPay = bills.value?.any((bill) => !bill.paid) ?? false;
+    return ScaffoldMessenger(
+      key: _messages,
+      child: Scaffold(
+        body: AsyncView(
+          value: bills,
+          onRetry: () => ref.invalidate(billsProvider),
+          errorMessage: 'Could not load the bills.',
+          builder: (bills) => bills.isEmpty
+              ? const Center(
+                  child: SingleChildScrollView(
+                    child: EmptyState(
+                      icon: Icons.receipt_long_outlined,
+                      title: 'No bills yet',
+                      message:
+                          'Add your first bill to keep track of what is due '
+                          'and what you have paid.',
                     ),
-                  )
-                : _BillList(bills: bills, today: today, row: row),
-          ),
+                  ),
+                )
+              : _BillList(bills: bills, today: today, row: row),
         ),
-        BottomActionBar(
-          child: FilledButton.icon(
-            // Nothing can be saved while the bills cannot be read.
-            onPressed: bills.hasValue && !bills.hasError
-                ? () => _openForm(context)
-                : null,
-            icon: const Icon(Icons.add),
-            label: const Text('Add bill'),
-          ),
+        bottomNavigationBar: BottomActionBar(
+          child: somethingToPay
+              ? FilledButton.tonalIcon(
+                  onPressed: add,
+                  icon: addIcon,
+                  label: addLabel,
+                )
+              : FilledButton.icon(
+                  onPressed: add,
+                  icon: addIcon,
+                  label: addLabel,
+                ),
         ),
-      ],
+      ),
     );
   }
 }

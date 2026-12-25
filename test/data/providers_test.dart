@@ -15,6 +15,7 @@ Bill _bill(
   double amount = 100,
   double? kwh,
   bool paid = false,
+  DateTime? dueDate,
 }) => Bill(
   id: id,
   accountId: account,
@@ -22,6 +23,7 @@ Bill _bill(
   amount: amount,
   kwh: kwh,
   paid: paid,
+  dueDate: dueDate,
 );
 
 /// A container with both accounts and [bills] saved.
@@ -148,17 +150,21 @@ void main() {
     expect(container.read(totalDueProvider).requireValue, 0);
   });
 
-  test('bills list unpaid first, each group newest first', () async {
+  test('bills run unpaid by due date, then paid newest first', () async {
     final container = await _container([
       _bill('paid-oct', month: 10, paid: true),
-      _bill('due-sep', month: 9),
+      _bill('no-date-sep', month: 9),
+      _bill('due-jul', month: 7, dueDate: DateTime(2027, 1, 4)),
       _bill('paid-dec', paid: true),
-      _bill('due-nov', month: 11),
+      _bill('no-date-aug', month: 8),
+      _bill('due-nov', month: 11, dueDate: DateTime(2026, 12, 4)),
       _bill('other', account: 'rental'),
     ]);
     expect(_ids(container.read(billsForAccountProvider('home'))), [
       'due-nov',
-      'due-sep',
+      'due-jul',
+      'no-date-aug',
+      'no-date-sep',
       'paid-dec',
       'paid-oct',
     ]);

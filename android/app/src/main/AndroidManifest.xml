@@ -41,5 +41,8 @@
             <action android:name="android.intent.action.PROCESS_TEXT"/>
             <data android:mimeType="text/plain"/>
         </intent>
+        <!-- The wallets that "Pay bill" can open. -->
+        <package android:name="com.globe.gcash.android"/>
+        <package android:name="com.paymaya"/>
     </queries>
 </manifest>

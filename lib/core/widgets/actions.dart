@@ -29,17 +29,19 @@ Future<bool> confirmRemoval(
   return confirmed ?? false;
 }
 
-/// Runs [change] and says so if it could not be saved.
-Future<void> saveOrWarn(
+/// Runs [change] and says so if it could not be saved. True if it was saved.
+Future<bool> saveOrWarn(
   BuildContext context,
   Future<void> Function() change,
 ) async {
   final messenger = ScaffoldMessenger.of(context);
   try {
     await change();
+    return true;
   } catch (_) {
     messenger.showSnackBar(
       const SnackBar(content: Text('The change could not be saved.')),
     );
+    return false;
   }
 }

@@ -7,8 +7,8 @@ import '../../core/theme.dart';
 import '../../core/widgets/surfaces.dart';
 import '../../data/models/bill.dart';
 
-/// One bar per month, oldest first. Long histories start with the latest
-/// [_recent] months, so this month is never far away.
+/// One bar per month, newest first. Long histories start with only the latest
+/// [_recent] months.
 class UsageChart extends StatefulWidget {
   const UsageChart({super.key, required this.bills});
 
@@ -34,7 +34,8 @@ class _UsageChartState extends State<UsageChart> {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       spacing: Gap.lg,
       children: [
-        // On top, because that is where the earlier months appear.
+        for (final (i, bill) in shown.reversed.indexed)
+          _Month(bill: bill, highest: highest, isLatest: i == 0),
         if (earlier > 0)
           TextButton(
             onPressed: () => setState(() => _showAll = !_showAll),
@@ -45,17 +46,21 @@ class _UsageChartState extends State<UsageChart> {
               textAlign: TextAlign.center,
             ),
           ),
-        for (final bill in shown) _Month(bill: bill, highest: highest),
       ],
     );
   }
 }
 
 class _Month extends StatelessWidget {
-  const _Month({required this.bill, required this.highest});
+  const _Month({
+    required this.bill,
+    required this.highest,
+    required this.isLatest,
+  });
 
   final Bill bill;
   final double highest;
+  final bool isLatest;
 
   @override
   Widget build(BuildContext context) {
@@ -81,7 +86,10 @@ class _Month extends StatelessWidget {
             Text(bill.periodLabel, style: text.titleMedium),
             Text(kwh, style: text.titleMedium?.merge(aligned)),
           ),
-          UsageBar(share: highest > 0 ? bill.kwh! / highest : 0),
+          UsageBar(
+            share: highest > 0 ? bill.kwh! / highest : 0,
+            isLatest: isLatest,
+          ),
           SpreadRow(
             Text(amount, style: text.bodySmall?.merge(aligned)),
             cost == null
@@ -96,13 +104,16 @@ class _Month extends StatelessWidget {
 
 /// Decorative: the kWh is always written out above it.
 class UsageBar extends StatelessWidget {
-  const UsageBar({super.key, required this.share});
+  const UsageBar({super.key, required this.share, required this.isLatest});
 
   @visibleForTesting
   static const fillKey = ValueKey('usage-bar-fill');
 
   /// 0 to 1; anything outside is clamped.
   final double share;
+
+  /// The latest month stands out from the ones it is compared with.
+  final bool isLatest;
 
   @override
   Widget build(BuildContext context) {
@@ -120,7 +131,10 @@ class UsageBar extends StatelessWidget {
         heightFactor: 1,
         child: DecoratedBox(
           key: fillKey,
-          decoration: BoxDecoration(color: colors.primary, borderRadius: end),
+          decoration: BoxDecoration(
+            color: isLatest ? colors.primary : AppColors.of(context).mutedBar,
+            borderRadius: end,
+          ),
         ),
       ),
     );

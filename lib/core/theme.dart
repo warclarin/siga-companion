@@ -23,6 +23,7 @@ class AppColors extends ThemeExtension<AppColors> {
     required this.onHero,
     required this.success,
     required this.successContainer,
+    required this.mutedBar,
     required this.shadow,
   });
 
@@ -33,6 +34,10 @@ class AppColors extends ThemeExtension<AppColors> {
   /// Paid and restored states. Readable on cards and on [successContainer].
   final Color success;
   final Color successContainer;
+
+  /// Chart bars next to the one that matters. Still visible on cards and on
+  /// the accent tint.
+  final Color mutedBar;
   final Color shadow;
 
   static AppColors of(BuildContext context) =>
@@ -53,6 +58,7 @@ class AppColors extends ThemeExtension<AppColors> {
             other.successContainer,
             t,
           )!,
+          mutedBar: Color.lerp(mutedBar, other.mutedBar, t)!,
           shadow: Color.lerp(shadow, other.shadow, t)!,
         );
 }
@@ -62,6 +68,7 @@ const _light = AppColors(
   onHero: Color(0xFFFFFFFF),
   success: Color(0xFF12693F),
   successContainer: Color(0xFFDDF3E7),
+  mutedBar: Color(0xFF7083B5),
   shadow: Color(0x141B2A5C),
 );
 
@@ -70,6 +77,7 @@ const _dark = AppColors(
   onHero: Color(0xFFFFFFFF),
   success: Color(0xFF7FD6A6),
   successContainer: Color(0xFF14382A),
+  mutedBar: Color(0xFF7384B0),
   shadow: Color(0x00000000),
 );
 

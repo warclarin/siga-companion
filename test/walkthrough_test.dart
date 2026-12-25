@@ -50,7 +50,8 @@ void main() {
     expect(find.text('Nov 2026'), findsOneWidget);
     expect(_inHero('₱3,184.35'), findsOneWidget);
 
-    await _tap(tester, find.text('Mark as paid').last);
+    // The older bill comes first.
+    await _tap(tester, find.text('Mark as paid').first);
     expect(_inHero('₱2,184.35'), findsOneWidget);
 
     await _tap(tester, find.text('Usage'));

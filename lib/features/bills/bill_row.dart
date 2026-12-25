@@ -12,6 +12,7 @@ class BillRow extends StatelessWidget {
     required this.bill,
     required this.overdue,
     required this.onEdit,
+    required this.onPay,
     required this.onSetPaid,
     required this.onDelete,
   });
@@ -19,6 +20,7 @@ class BillRow extends StatelessWidget {
   final Bill bill;
   final bool overdue;
   final VoidCallback onEdit;
+  final VoidCallback onPay;
   final ValueChanged<bool> onSetPaid;
   final VoidCallback onDelete;
 
@@ -67,14 +69,52 @@ class BillRow extends StatelessWidget {
       if (!bill.paid)
         Padding(
           padding: const EdgeInsets.fromLTRB(Gap.md, 0, Gap.md, Gap.md),
-          child: FilledButton.tonal(
-            style: FilledButton.styleFrom(minimumSize: const Size(64, 48)),
-            onPressed: () => onSetPaid(true),
-            child: const Text('Mark as paid', textAlign: TextAlign.center),
+          child: _UnpaidActions(
+            onPay: onPay,
+            onMarkPaid: () => onSetPaid(true),
           ),
         ),
     ],
   );
+}
+
+/// Side by side, or stacked when large text needs the room.
+class _UnpaidActions extends StatelessWidget {
+  const _UnpaidActions({required this.onPay, required this.onMarkPaid});
+
+  final VoidCallback onPay;
+  final VoidCallback onMarkPaid;
+
+  @override
+  Widget build(BuildContext context) {
+    final style = FilledButton.styleFrom(
+      minimumSize: const Size(64, 48),
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
+    );
+    final pay = FilledButton(
+      style: style,
+      onPressed: onPay,
+      child: const Text('Pay bill', textAlign: TextAlign.center),
+    );
+    final markPaid = FilledButton.tonal(
+      style: style,
+      onPressed: onMarkPaid,
+      child: const Text('Mark as paid', textAlign: TextAlign.center),
+    );
+    return MediaQuery.textScalerOf(context).scale(16) > 20
+        ? Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            spacing: Gap.sm,
+            children: [pay, markPaid],
+          )
+        : Row(
+            spacing: Gap.sm,
+            children: [
+              Expanded(child: markPaid),
+              Expanded(child: pay),
+            ],
+          );
+  }
 }
 
 class _BillSummary extends StatelessWidget {

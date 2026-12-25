@@ -1,6 +1,7 @@
 import 'dart:convert';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_riverpod/misc.dart' show Override;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -51,6 +52,7 @@ Future<void> pumpApp(
   Widget? screen,
   Brightness brightness = Brightness.light,
   DateTime Function()? clock,
+  List<Override> overrides = const [],
 }) async {
   String encode(List<Map<String, dynamic>> items) =>
       jsonEncode({'version': 1, 'items': items});
@@ -61,7 +63,10 @@ Future<void> pumpApp(
   await tester.pumpWidget(
     ProviderScope(
       retry: (_, _) => null,
-      overrides: [clockProvider.overrideWithValue(clock ?? () => testNow)],
+      overrides: [
+        clockProvider.overrideWithValue(clock ?? () => testNow),
+        ...overrides,
+      ],
       child: screen == null
           ? const SigaCompanionApp()
           : MaterialApp(theme: buildTheme(brightness), home: screen),
