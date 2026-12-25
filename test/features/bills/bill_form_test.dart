@@ -221,6 +221,38 @@ void main() {
     expect(find.text('Mar 2025'), findsOneWidget);
   });
 
+  testWidgets('shows the cost per kWh while typing', (tester) async {
+    await _openAdd(tester);
+    const invitation = 'Add it to see your cost per kWh.';
+    expect(find.text(invitation), findsOneWidget);
+
+    await tester.enterText(_field('kWh used'), '200');
+    await tester.pump();
+    expect(find.text(invitation), findsOneWidget);
+
+    await tester.enterText(_field('Amount'), '2,500');
+    await tester.pump();
+    expect(find.text('About ₱12.50 per kWh'), findsOneWidget);
+    expect(find.text(invitation), findsNothing);
+
+    await tester.enterText(_field('kWh used'), '20');
+    await tester.pump();
+    expect(find.text('About ₱125.00 per kWh'), findsOneWidget);
+
+    // Nothing to divide by, or not a number yet.
+    for (final input in ['0', '', '1,2']) {
+      await tester.enterText(_field('kWh used'), input);
+      await tester.pump();
+      expect(find.textContaining('About'), findsNothing, reason: input);
+      expect(find.text(invitation), findsOneWidget, reason: input);
+    }
+  });
+
+  testWidgets('editing a bill shows its cost per kWh at once', (tester) async {
+    await _openEdit(tester, _december);
+    expect(find.text('About ₱7.28 per kWh'), findsOneWidget);
+  });
+
   testWidgets('an amount is needed', (tester) async {
     await _openAdd(tester);
     await _save(tester);
@@ -389,6 +421,11 @@ void main() {
     testWidgets('is readable and easy to tap, ${brightness.name}', (
       tester,
     ) async {
+      // Tall enough for the whole form: text that is half covered by the
+      // bottom bar cannot be measured.
+      tester.view.physicalSize = const Size(400, 1000);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
       final semantics = tester.ensureSemantics();
       Future<void> check() async {
         await expectLater(tester, meetsGuideline(textContrastGuideline));

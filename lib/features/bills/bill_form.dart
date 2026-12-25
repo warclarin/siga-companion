@@ -43,6 +43,17 @@ class _BillFormState extends ConsumerState<BillForm> {
 
   DateTime get _today => DateUtils.dateOnly(ref.read(clockProvider)());
 
+  /// What each kWh comes to so far. A wrong digit shows up here at once.
+  String get _costHint {
+    final cost = costOfEachKwh(
+      parseNumber(_amount.text),
+      parseNumber(_kwh.text),
+    );
+    return cost == null
+        ? 'Add it to see your cost per kWh.'
+        : 'About ${formatPeso(cost)} per kWh';
+  }
+
   /// False as soon as the user goes back, even while the screen animates out.
   bool get _isCurrent => ModalRoute.of(context)?.isCurrent ?? false;
 
@@ -228,20 +239,25 @@ class _BillFormState extends ConsumerState<BillForm> {
                       onTap: _pickDueDate,
                       onClear: () => _change(() => _dueDate = null),
                     ),
-                    TextFormField(
-                      controller: _kwh,
-                      keyboardType: const TextInputType.numberWithOptions(
-                        decimal: true,
+                    ListenableBuilder(
+                      listenable: Listenable.merge([_amount, _kwh]),
+                      builder: (_, _) => TextFormField(
+                        controller: _kwh,
+                        keyboardType: const TextInputType.numberWithOptions(
+                          decimal: true,
+                        ),
+                        textInputAction: TextInputAction.next,
+                        decoration: InputDecoration(
+                          labelText: 'kWh used',
+                          helperText: _costHint,
+                          helperMaxLines: 3,
+                          errorMaxLines: 3,
+                        ),
+                        validator: (value) =>
+                            value!.trim().isEmpty || parseNumber(value) != null
+                            ? null
+                            : 'Enter a number like 245.',
                       ),
-                      textInputAction: TextInputAction.next,
-                      decoration: const InputDecoration(
-                        labelText: 'kWh used',
-                        errorMaxLines: 3,
-                      ),
-                      validator: (value) =>
-                          value!.trim().isEmpty || parseNumber(value) != null
-                          ? null
-                          : 'Enter a number like 245.',
                     ),
                     TextFormField(
                       controller: _note,

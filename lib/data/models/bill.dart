@@ -53,10 +53,7 @@ class Bill {
 
   /// What each kWh came to, with every charge on the bill included. Null
   /// without usage to divide by.
-  double? get costPerKwh => switch (kwh) {
-    final kwh? when kwh > 0 => amount / kwh,
-    _ => null,
-  };
+  double? get costPerKwh => costOfEachKwh(amount, kwh);
 
   Bill markPaid(DateTime date) =>
       _withPayment(true, DateTime(date.year, date.month, date.day));
@@ -92,6 +89,10 @@ DateTime? _readDay(Object? value) =>
     value is String ? DateTime.tryParse(value) : null;
 
 String? _day(DateTime? date) => date?.toIso8601String().substring(0, 10);
+
+/// Null without an amount, or without usage to divide by.
+double? costOfEachKwh(double? amount, double? kwh) =>
+    amount != null && kwh != null && kwh > 0 ? amount / kwh : null;
 
 /// True from the day after the due date. A bill without a due date is never
 /// overdue.
