@@ -1,3 +1,4 @@
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:siga_companion/core/theme.dart';
@@ -9,6 +10,30 @@ double contrast(Color a, Color b) {
 }
 
 void main() {
+  test('the font ships with the app and is used everywhere', () async {
+    TestWidgetsFlutterBinding.ensureInitialized();
+    expect(
+      await rootBundle.loadString('FontManifest.json'),
+      contains('"$appFont"'),
+    );
+    for (final brightness in Brightness.values) {
+      final theme = buildTheme(brightness);
+      final text = theme.textTheme;
+      for (final style in [
+        text.displaySmall, text.titleLarge, text.titleMedium, //
+        text.titleSmall, text.bodyLarge, text.bodyMedium, text.bodySmall,
+        text.labelLarge, text.labelMedium, text.labelSmall,
+        theme.appBarTheme.titleTextStyle,
+        theme.dialogTheme.titleTextStyle,
+        theme.dialogTheme.contentTextStyle,
+        theme.filledButtonTheme.style!.textStyle!.resolve({}),
+        theme.textButtonTheme.style!.textStyle!.resolve({}),
+      ]) {
+        expect(style!.fontFamily, appFont);
+      }
+    }
+  });
+
   for (final brightness in Brightness.values) {
     test('text colours meet 4.5:1 contrast in ${brightness.name} mode', () {
       final theme = buildTheme(brightness);

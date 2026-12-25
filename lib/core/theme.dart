@@ -1,5 +1,8 @@
 import 'package:material_ui/material_ui.dart';
 
+/// Part of the app, so it also works offline.
+const appFont = 'Manrope';
+
 /// Spacing steps on the 4/8-point grid.
 abstract final class Gap {
   static const double xs = 4;
@@ -153,14 +156,15 @@ ColorScheme _scheme(Brightness brightness) {
   );
 }
 
-/// Four sizes (32, 20, 16, 14) and two weights. Navigation labels, which have
+/// Four sizes (32, 20, 16, 14) and two weights, both a step bolder than usual
+/// as [appFont] is a light design. Navigation labels, which have
 /// to fit five across, are the only exception.
 TextTheme _text(ColorScheme colors) {
   TextStyle style(double size, double height, {bool strong = false}) =>
       TextStyle(
         fontSize: size,
         height: height,
-        fontWeight: strong ? FontWeight.w600 : FontWeight.w400,
+        fontWeight: strong ? FontWeight.w700 : FontWeight.w500,
         letterSpacing: size >= 20 ? -0.3 : 0,
         color: colors.onSurface,
       );
@@ -191,7 +195,11 @@ TextTheme _text(ColorScheme colors) {
 
 ThemeData buildTheme(Brightness brightness) {
   final colors = _scheme(brightness);
-  final base = ThemeData(colorScheme: colors, textTheme: _text(colors));
+  final base = ThemeData(
+    colorScheme: colors,
+    fontFamily: appFont,
+    textTheme: _text(colors),
+  );
   // Taken from the finished theme so these styles carry the font family.
   final text = base.textTheme;
   final buttonShape = RoundedRectangleBorder(

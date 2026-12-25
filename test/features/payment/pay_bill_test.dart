@@ -85,7 +85,8 @@ void main() {
   testWidgets('shows what to pay and who makes the payment', (tester) async {
     await _open(tester);
     expect(find.text('Pay the Dec 2026 bill'), findsOneWidget);
-    expect(find.text('1000000001'), findsOneWidget);
+    // Dashes are only for reading. Wallets get plain digits.
+    expect(find.text('10-00000-001'), findsOneWidget);
     expect(find.text('₱2,310.80'), findsWidgets);
     expect(find.textContaining('You make the payment'), findsOneWidget);
     expect(find.textContaining('penalty'), findsNothing);
@@ -147,6 +148,21 @@ void main() {
     await _tap(tester, find.byTooltip('Copy account number'));
     expect(find.text('Account number copied.'), findsOneWidget);
     expect(wallets.calls, ['copy 2310.80', 'copy 1000000001']);
+  });
+
+  testWidgets('a number that was saved with dashes is copied without', (
+    tester,
+  ) async {
+    final wallets = await _open(
+      tester,
+      account: const SavedAccount(
+        id: 'home',
+        nickname: 'Home',
+        accountNumber: '10-00000-001',
+      ),
+    );
+    await _tap(tester, find.text('Open Maya'));
+    expect(wallets.calls, ['copy 1000000001', 'open maya']);
   });
 
   testWidgets('without an account number it copies the amount', (tester) async {

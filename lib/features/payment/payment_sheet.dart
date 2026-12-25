@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../core/format.dart';
 import '../../core/theme.dart';
 import '../../core/widgets/surfaces.dart';
+import '../../data/models/account_number.dart';
 import '../../data/models/bill.dart';
 import 'wallet_service.dart';
 
@@ -40,7 +41,7 @@ class _PaymentSheet extends ConsumerStatefulWidget {
   final Bill bill;
   final bool overdue;
 
-  /// Empty when the user did not give one.
+  /// Without dashes, as wallets want it. Empty when the user did not give one.
   final String accountNumber;
   final VoidCallback onMarkPaid;
 
@@ -135,7 +136,10 @@ class _PaymentSheetState extends ConsumerState<_PaymentSheet> {
           else
             _CopyRow(
               label: 'Account number',
-              value: AmountText(number, style: text.titleLarge),
+              value: AmountText(
+                formatAccountNumber(number),
+                style: text.titleLarge,
+              ),
               onCopy: () async => _show(await _copy('Account number', number)),
             ),
           const SizedBox(height: Gap.lg),
@@ -217,7 +221,12 @@ class _Step extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.start,
         spacing: Gap.sm,
         children: [
-          Text('$number.', style: Theme.of(context).textTheme.titleMedium),
+          Text(
+            '$number.',
+            // Digits of equal width, so the steps line up.
+            style: Theme.of(context).textTheme.titleMedium
+                ?.copyWith(fontFeatures: const [FontFeature.tabularFigures()]),
+          ),
           Expanded(child: Text(text)),
         ],
       ),

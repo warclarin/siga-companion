@@ -5,8 +5,8 @@ such as a home and a rental. Not made by or affiliated with NONECO.
 
 - See what is owed on all accounts together, and which bills are overdue.
 - Add each month's bill, and mark it as paid.
-- Open GCash or Maya to pay a bill, with the account number copied for you. You
-  make the payment in the wallet; the app cannot see it.
+- Open GCash or Maya to pay a bill, with the account number copied for you
+  without dashes. You make the payment in the wallet; the app cannot see it.
 - Record the kWh on each bill to see how usage changes from month to month.
 - Choose light, dark, or the same theme as your phone.
 

@@ -14,7 +14,7 @@ void main() {
       screen: const AccountDetailScreen(account: home),
     );
     expect(find.text('Home'), findsOneWidget);
-    expect(find.text('Account 1000000001'), findsOneWidget);
+    expect(find.text('Account 10-00000-001'), findsOneWidget);
     expect(find.text('Dec 2026'), findsOneWidget);
 
     await tester.tap(find.text('Usage'));

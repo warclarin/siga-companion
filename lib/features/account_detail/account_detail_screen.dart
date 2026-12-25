@@ -21,7 +21,7 @@ class AccountDetailScreen extends StatelessWidget {
             Text(account.nickname),
             if (account.accountNumber.isNotEmpty)
               Text(
-                'Account ${account.accountNumber}',
+                'Account ${account.numberLabel}',
                 style: Theme.of(context).textTheme.bodySmall,
               ),
           ],

@@ -8,6 +8,7 @@ import 'package:siga_companion/app.dart';
 import 'package:siga_companion/data/accounts_store.dart';
 import 'package:siga_companion/data/models/saved_account.dart';
 import 'package:siga_companion/features/accounts/add_account_screen.dart';
+import 'package:siga_companion/features/bills/bill_form.dart';
 import 'package:siga_companion/providers.dart';
 
 import '../../helpers.dart';
@@ -78,14 +79,57 @@ void main() {
     expect(saved.id, isNotEmpty);
   });
 
-  testWidgets('saves any account number, trimmed', (tester) async {
+  testWidgets('adds the dashes while typing, and saves only digits', (
+    tester,
+  ) async {
     await open(tester);
     await tester.enterText(nickname, 'Farm');
-    await tester.enterText(number, ' AB-12 34 ');
+    await tester.enterText(number, '1234567890');
+    await tester.pump();
+    expect(find.text('12-34567-890'), findsOneWidget);
     await tester.tap(saveButton);
     await tester.pumpAndSettle();
-    expect(find.text('Account AB-12 34'), findsOneWidget);
-    expect((await AccountsStore().load()).single.accountNumber, 'AB-12 34');
+    expect(find.text('Account 12-34567-890'), findsOneWidget);
+    expect((await AccountsStore().load()).single.accountNumber, '1234567890');
+  });
+
+  testWidgets('the number gets the same keyboard as a bill amount', (
+    tester,
+  ) async {
+    TextInputType keyboard(String label) => tester
+        .widget<EditableText>(
+          find.descendant(
+            of: find.widgetWithText(TextFormField, label),
+            matching: find.byType(EditableText),
+          ),
+        )
+        .keyboardType;
+    await pumpApp(tester, screen: const BillForm(accountId: 'home'));
+    final amount = keyboard('Amount');
+    await pumpApp(tester, screen: const AddAccountScreen());
+    expect(keyboard('Account number (optional)'), amount);
+
+    // Its decimal key does nothing here.
+    await tester.enterText(number, '12.');
+    expect(find.text('12'), findsOneWidget);
+  });
+
+  testWidgets('an incomplete number is not saved', (tester) async {
+    await open(tester);
+    await tester.enterText(nickname, 'Farm');
+    await tester.enterText(number, '123456789');
+    await tester.tap(saveButton);
+    await tester.pumpAndSettle();
+    const message = 'Enter all 10 digits, or leave it blank.';
+    expect(find.text(message), findsOneWidget);
+    expect(await AccountsStore().load(), isEmpty);
+
+    await tester.enterText(number, '1234567890');
+    await tester.pumpAndSettle();
+    expect(find.text(message), findsNothing);
+    await tester.tap(saveButton);
+    await tester.pumpAndSettle();
+    expect(await AccountsStore().load(), hasLength(1));
   });
 
   testWidgets('several accounts can have no number', (tester) async {
@@ -127,11 +171,11 @@ void main() {
     await tester.enterText(nickname, 'Farm');
     await tester.testTextInput.receiveAction(TextInputAction.next);
     await tester.pump();
-    tester.testTextInput.enterText('123');
+    tester.testTextInput.enterText('1234567890');
     await tester.testTextInput.receiveAction(TextInputAction.done);
     await tester.pumpAndSettle();
     final saved = (await AccountsStore().load()).single;
-    expect((saved.nickname, saved.accountNumber), ('Farm', '123'));
+    expect((saved.nickname, saved.accountNumber), ('Farm', '1234567890'));
   });
 
   testWidgets('says when the number is already saved', (tester) async {
@@ -140,7 +184,7 @@ void main() {
     await tester.enterText(number, '1000000001');
     await tester.tap(saveButton);
     await tester.pumpAndSettle();
-    const message = 'You have already saved account 1000000001.';
+    const message = 'You have already saved account 10-00000-001.';
     expect(find.text(message), findsOneWidget);
     expect(await AccountsStore().load(), hasLength(1));
 
@@ -156,7 +200,7 @@ void main() {
     const rental = SavedAccount(
       id: 'rental',
       nickname: 'Rental',
-      accountNumber: '2',
+      accountNumber: '1000000002',
     );
 
     Future<void> openEdit(WidgetTester tester) async {
@@ -171,7 +215,10 @@ void main() {
     testWidgets('changes the account and keeps its id', (tester) async {
       await openEdit(tester);
       expect(find.widgetWithText(TextFormField, 'Home'), findsOneWidget);
-      expect(find.widgetWithText(TextFormField, '1000000001'), findsOneWidget);
+      expect(
+        find.widgetWithText(TextFormField, '10-00000-001'),
+        findsOneWidget,
+      );
       await tester.enterText(nickname, 'Farm');
       await tester.enterText(number, '');
       await tester.tap(find.text('Save changes'));
@@ -194,10 +241,13 @@ void main() {
 
     testWidgets('cannot take the number of another account', (tester) async {
       await openEdit(tester);
-      await tester.enterText(number, '2');
+      await tester.enterText(number, '1000000002');
       await tester.tap(find.text('Save changes'));
       await tester.pumpAndSettle();
-      expect(find.text('You have already saved account 2.'), findsOneWidget);
+      expect(
+        find.text('You have already saved account 10-00000-002.'),
+        findsOneWidget,
+      );
       expect((await AccountsStore().load()).first.accountNumber, '1000000001');
     });
   });
@@ -209,7 +259,7 @@ void main() {
     final store = _SlowStore()..onSave = () async => throw StateError('full');
     await openWithStore(tester, store);
     await tester.enterText(nickname, 'Farm');
-    await tester.enterText(number, '1');
+    await tester.enterText(number, '1000000001');
     await tester.tap(saveButton);
     await tester.pumpAndSettle();
     expect(
@@ -291,16 +341,20 @@ void main() {
         tester,
         accounts: const [
           home,
-          SavedAccount(id: 'rental', nickname: 'Rental', accountNumber: '2'),
+          SavedAccount(
+            id: 'rental',
+            nickname: 'Rental',
+            accountNumber: '1000000002',
+          ),
         ],
         screen: const AddAccountScreen(account: home),
       );
-      await tester.enterText(number, '2');
+      await tester.enterText(number, '1000000002');
       await tester.pumpAndSettle();
       await tester.tap(saveButton);
       await tester.pumpAndSettle();
       expect(
-        find.text('You have already saved account 2.').hitTestable(),
+        find.text('You have already saved account 10-00000-002.').hitTestable(),
         findsOneWidget,
       );
     });

@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../core/theme.dart';
 import '../../core/widgets/surfaces.dart';
+import '../../data/models/account_number.dart';
 import '../../data/models/saved_account.dart';
 import '../../providers.dart';
 import 'nickname.dart';
@@ -19,12 +20,9 @@ class AddAccountScreen extends ConsumerStatefulWidget {
 
 class _AddAccountScreenState extends ConsumerState<AddAccountScreen> {
   final _formKey = GlobalKey<FormState>();
-  final _nicknameKey = GlobalKey();
   final _errorKey = GlobalKey();
   late final _nickname = TextEditingController(text: widget.account?.nickname);
-  late final _number = TextEditingController(
-    text: widget.account?.accountNumber,
-  );
+  late final _number = TextEditingController(text: widget.account?.numberLabel);
   final _numberFocus = FocusNode();
   bool _saving = false;
   String? _error;
@@ -45,17 +43,18 @@ class _AddAccountScreenState extends ConsumerState<AddAccountScreen> {
   }
 
   /// Scrolls to a message that may be out of sight on a small screen.
-  void _reveal(GlobalKey key, {double alignment = 0}) =>
+  void _reveal(BuildContext? Function() find, {double alignment = 0}) =>
       WidgetsBinding.instance.addPostFrameCallback((_) {
-        if (key.currentContext case final context?) {
+        if (find() case final context? when context.mounted) {
           Scrollable.ensureVisible(context, alignment: alignment);
         }
       });
 
   Future<void> _submit() async {
     if (_saving) return;
-    if (!_formKey.currentState!.validate()) {
-      _reveal(_nicknameKey);
+    final invalid = _formKey.currentState!.validateGranularly();
+    if (invalid.isNotEmpty) {
+      _reveal(() => invalid.first.context);
       return;
     }
     setState(() {
@@ -64,13 +63,13 @@ class _AddAccountScreenState extends ConsumerState<AddAccountScreen> {
     });
     final messenger = ScaffoldMessenger.of(context);
     final nickname = _nickname.text.trim();
-    final error = await _save(nickname, _number.text.trim());
+    final error = await _save(nickname, plainAccountNumber(_number.text));
     if (error != null && mounted && _isCurrent) {
       setState(() {
         _saving = false;
         _error = error;
       });
-      _reveal(_errorKey, alignment: 1);
+      _reveal(() => _errorKey.currentContext, alignment: 1);
       return;
     }
     final done = widget.account == null ? 'added' : 'updated';
@@ -105,7 +104,7 @@ class _AddAccountScreenState extends ConsumerState<AddAccountScreen> {
       // A failed write can throw the same type of error as a duplicate number,
       // so look for the number itself.
       return mounted && _isTaken(number)
-          ? 'You have already saved account $number.'
+          ? 'You have already saved account ${formatAccountNumber(number)}.'
           : 'The account could not be saved. Please try again.';
     }
   }
@@ -140,7 +139,6 @@ class _AddAccountScreenState extends ConsumerState<AddAccountScreen> {
                     const Text('Give the account a name you will recognize.'),
                     const SizedBox(height: Gap.lg),
                     NicknameField(
-                      key: _nicknameKey,
                       controller: _nickname,
                       enabled: !_saving,
                       onSubmitted: _numberFocus.requestFocus,
@@ -151,14 +149,31 @@ class _AddAccountScreenState extends ConsumerState<AddAccountScreen> {
                       controller: _number,
                       focusNode: _numberFocus,
                       enabled: !_saving,
-                      keyboardType: TextInputType.number,
+                      // The same keyboard as for a bill amount.
+                      keyboardType: const TextInputType.numberWithOptions(
+                        decimal: true,
+                      ),
+                      inputFormatters: [AccountNumberFormatter()],
+                      autovalidateMode:
+                          AutovalidateMode.onUserInteractionIfError,
                       textInputAction: TextInputAction.done,
                       decoration: const InputDecoration(
                         labelText: 'Account number (optional)',
+                        hintText: '00-00000-000',
+                        errorMaxLines: 3,
                         helperText:
                             'Printed on your bill. Copied when you pay.',
                         helperMaxLines: 3,
                       ),
+                      // A missing digit could send a payment to the wrong
+                      // account.
+                      validator: (value) {
+                        final digits = plainAccountNumber(value!).length;
+                        return digits == 0 || digits == accountNumberLength
+                            ? null
+                            : 'Enter all $accountNumberLength digits, or leave '
+                                  'it blank.';
+                      },
                       onFieldSubmitted: (_) => _submit(),
                     ),
                     if (_error case final error?)

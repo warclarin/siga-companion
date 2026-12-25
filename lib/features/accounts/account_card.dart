@@ -78,10 +78,7 @@ class AccountCard extends ConsumerWidget {
                       : const SizedBox.shrink(),
                 ),
                 if (account.accountNumber.isNotEmpty)
-                  Text(
-                    'Account ${account.accountNumber}',
-                    style: text.bodySmall,
-                  ),
+                  Text('Account ${account.numberLabel}', style: text.bodySmall),
                 const SizedBox(height: Gap.sm),
                 _status(bills, ref.watch(todayProvider)),
               ],

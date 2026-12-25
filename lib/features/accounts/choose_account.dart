@@ -43,7 +43,7 @@ Future<SavedAccount?> chooseAccount(
             subtitle: account.accountNumber.isEmpty
                 ? null
                 : Text(
-                    'Account ${account.accountNumber}',
+                    'Account ${account.numberLabel}',
                     style: Theme.of(context).textTheme.bodySmall,
                   ),
             onTap: () => Navigator.pop(context, account),

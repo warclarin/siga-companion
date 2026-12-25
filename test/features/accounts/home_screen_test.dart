@@ -205,7 +205,7 @@ void main() {
       ],
     );
 
-    expect(inCard('Home', find.text('Account 1000000001')), findsOneWidget);
+    expect(inCard('Home', find.text('Account 10-00000-001')), findsOneWidget);
     expect(inCard('Home', find.text('₱300.00')), findsOneWidget);
     expect(inCard('Home', find.text('2 of 3 bills overdue')), findsOneWidget);
 
@@ -258,7 +258,7 @@ void main() {
 
   testWidgets('tapping a card opens the account', (tester) async {
     await pumpApp(tester, accounts: const [home]);
-    await tester.tap(find.text('Account 1000000001'));
+    await tester.tap(find.text('Account 10-00000-001'));
     await tester.pumpAndSettle();
     final screen = tester.widget<AccountDetailScreen>(
       find.byType(AccountDetailScreen),

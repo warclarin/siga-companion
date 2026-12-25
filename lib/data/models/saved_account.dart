@@ -1,3 +1,4 @@
+import 'account_number.dart';
 import 'new_id.dart';
 
 /// One of the user's electricity accounts. Bills refer to it by [id], as the
@@ -17,14 +18,19 @@ class SavedAccount {
     : this(
         id: json['id'] as String? ?? newId(),
         nickname: json['nickname'] as String? ?? '',
-        accountNumber: json['accountNumber'] as String? ?? '',
+        accountNumber: plainAccountNumber(
+          json['accountNumber'] as String? ?? '',
+        ),
       );
 
   final String id;
   final String nickname;
 
-  /// Empty when the user did not give one.
+  /// Without dashes. Empty when the user did not give one.
   final String accountNumber;
+
+  /// The account number for reading, with dashes.
+  String get numberLabel => formatAccountNumber(accountNumber);
 
   Map<String, dynamic> toJson() => {
     'id': id,
