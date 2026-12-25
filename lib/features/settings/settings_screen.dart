@@ -5,6 +5,7 @@ import '../../core/theme.dart';
 import '../../core/widgets/actions.dart';
 import '../../core/widgets/surfaces.dart';
 import '../../providers.dart';
+import 'about_section.dart';
 
 class SettingsScreen extends ConsumerWidget {
   const SettingsScreen({super.key});
@@ -47,7 +48,7 @@ class SettingsScreen extends ConsumerWidget {
             ),
           ),
           const SizedBox(height: Gap.lg),
-          const UnofficialNote(),
+          const AboutSection(),
         ],
       ),
     ),

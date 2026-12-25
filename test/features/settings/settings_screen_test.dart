@@ -1,8 +1,13 @@
+import 'dart:io';
+
+import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:siga_companion/app.dart';
+import 'package:siga_companion/core/theme.dart';
+import 'package:siga_companion/features/settings/about_section.dart';
 
 import '../../helpers.dart';
 
@@ -16,6 +21,7 @@ Future<void> _openSettings(WidgetTester tester) async {
 
 Future<void> _choose(WidgetTester tester, String theme) async {
   await tester.ensureVisible(find.text(theme));
+  await tester.pumpAndSettle();
   await tester.tap(find.text(theme));
   await tester.pumpAndSettle();
 }
@@ -69,13 +75,55 @@ void main() {
     expect(_brightness(tester), Brightness.light);
   });
 
-  testWidgets('says that the app is unofficial', (tester) async {
+  testWidgets('says who the app is not from and where bills are kept', (
+    tester,
+  ) async {
     await pumpApp(tester, accounts: const [home]);
     await _openSettings(tester);
-    await tester.scrollUntilVisible(find.textContaining('Unofficial'), 100);
+    for (final text in [
+      'Not made by or connected with NONECO',
+      'never sends your bills anywhere',
+      'uninstalling the app deletes them',
+    ]) {
+      await tester.scrollUntilVisible(find.textContaining(text), 100);
+      expect(find.textContaining(text), findsOneWidget);
+    }
+  });
+
+  testWidgets('shows the version in pubspec.yaml', (tester) async {
+    final version = RegExp(
+      r'^version: ([\d.]+)',
+      multiLine: true,
+    ).firstMatch(File('pubspec.yaml').readAsStringSync())!.group(1);
+    await pumpApp(tester);
+    await _openSettings(tester);
+    await tester.scrollUntilVisible(find.text('Version $version'), 100);
+    expect(find.text('Version $version'), findsOneWidget);
+  });
+
+  testWidgets('opens the open-source licenses', (tester) async {
+    await pumpApp(tester);
+    await _openSettings(tester);
+    await tester.scrollUntilVisible(find.text('Open-source licenses'), 100);
+    await tester.ensureVisible(find.text('Open-source licenses'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Open-source licenses'));
+    // The page shows a spinner while it reads the licenses.
+    await tester.pump();
+    await tester.pump(const Duration(seconds: 1));
+    expect(find.byType(LicensePage), findsOneWidget);
+  });
+
+  testWidgets("the licenses include the font's", (tester) async {
+    registerFontLicense();
+    final fontLicense = await tester.runAsync(
+      () => LicenseRegistry.licenses.firstWhere(
+        (license) => license.packages.contains(appFont),
+      ),
+    );
     expect(
-      find.text('Unofficial app. Works without internet.'),
-      findsOneWidget,
+      fontLicense!.paragraphs.map((p) => p.text).join(' '),
+      contains('SIL Open Font License'),
     );
   });
 
@@ -86,6 +134,10 @@ void main() {
     await pumpApp(tester);
     await _openSettings(tester);
     await _choose(tester, 'Dark');
+    await expectLater(tester, meetsGuideline(androidTapTargetGuideline));
+    await tester.scrollUntilVisible(find.text('Open-source licenses'), 100);
+    await tester.ensureVisible(find.text('Open-source licenses'));
+    await tester.pumpAndSettle();
     await expectLater(tester, meetsGuideline(androidTapTargetGuideline));
   });
 }

@@ -163,7 +163,7 @@ class _BottomBar extends StatelessWidget {
             icon: const Icon(Icons.add),
             label: Text(needsAccount ? 'Add account' : 'Add bill'),
           ),
-          // New users should know at once. Later it is in the settings.
+          // New users should know at once. Later it is under About in the settings.
           if (needsAccount) ...const [
             SizedBox(height: Gap.sm),
             UnofficialNote(),
