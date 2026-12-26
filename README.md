@@ -12,6 +12,12 @@
   <a href="https://github.com/warclarin/siga-companion/releases">All versions</a>
 </p>
 
+<p align="center">
+  <img src="docs/screenshots/home.png" width="250" alt="Home: the total unpaid on two accounts, with one bill overdue">
+  <img src="docs/screenshots/bills.png" width="250" alt="Bills: one unpaid bill with Mark as paid and Pay bill buttons, above the paid bills">
+  <img src="docs/screenshots/usage.png" width="250" alt="Usage: the kWh, amount and cost per kWh of each month as bars">
+</p>
+
 One bill for home. One for the rental. Maybe one for your parents' house. SIGA
 Companion shows what you owe on all of them, what is late, and whether you are
 using more electricity than last month.
