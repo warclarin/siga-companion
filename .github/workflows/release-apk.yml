@@ -1,0 +1,207 @@
+name: Release APK
+
+# Builds the signed Android APK.
+#
+# To release: raise the version in pubspec.yaml (and in
+# lib/features/settings/about_section.dart), then push a matching tag:
+#
+#   git tag v1.0.1
+#   git push origin v1.0.1
+#
+# pubspec.yaml is the only source of the version. In 1.0.1+2, people see 1.0.1,
+# and 2 is Android's build number, which has to go up with every release.
+#
+# Started by hand, it makes a trial build: the APK is attached to the run and
+# nothing is released.
+#
+# This link always downloads the newest release:
+#   https://github.com/warclarin/siga-companion/releases/latest/download/siga-companion.apk
+#
+# Required repository secrets:
+#   ANDROID_KEYSTORE_BASE64    the release keystore (.jks), base64 encoded
+#   ANDROID_KEYSTORE_PASSWORD  keystore password
+#   ANDROID_KEY_ALIAS          alias of the signing key in the keystore
+#   ANDROID_KEY_PASSWORD       signing key password
+
+on:
+  push:
+    tags: ['v*']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  build:
+    name: Build signed APK
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+
+    env:
+      APP_ID: com.warren.sigacompanion
+      # SHA-256 of the release certificate. It is public: every APK carries it.
+      # Android refuses an update signed with any other key.
+      RELEASE_CERT: 5c2884f8f3ae29816fbf66647ec3f1336fade292460ecafef8790984f11f627d
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0 # the version check reads the previous tag
+
+      - name: Read the version
+        run: |
+          build_number() { sed -nE 's/^version: [0-9.]+\+([0-9]+)\s*$/\1/p'; }
+
+          name=$(sed -nE 's/^version: ([0-9]+\.[0-9]+\.[0-9]+)\+[0-9]+\s*$/\1/p' pubspec.yaml)
+          code=$(build_number < pubspec.yaml)
+          if [[ -z "$name" || -z "$code" ]]; then
+            echo "::error::The version in pubspec.yaml is not like 1.2.3+4."
+            exit 1
+          fi
+
+          if [[ "$GITHUB_REF_TYPE" == tag ]]; then
+            if [[ "$GITHUB_REF_NAME" != "v$name" ]]; then
+              echo "::error::Tag $GITHUB_REF_NAME does not match version $name in pubspec.yaml."
+              exit 1
+            fi
+
+            if previous=$(git describe --tags --abbrev=0 --match 'v*' HEAD^ 2>/dev/null); then
+              previous_code=$(git show "$previous:pubspec.yaml" | build_number)
+              if (( code <= previous_code )); then
+                echo "::error::Build number $code must be higher than $previous_code, used by $previous."
+                exit 1
+              fi
+            fi
+          fi
+
+          echo "Version $name, build number $code"
+          echo "VERSION_NAME=$name" >> "$GITHUB_ENV"
+          echo "VERSION_CODE=$code" >> "$GITHUB_ENV"
+
+      - name: Set up Java
+        uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Set up Flutter
+        uses: subosito/flutter-action@65e5822761c45b7f5db6a348c78e39e77e3ff2dc # v2.24.0
+        with:
+          flutter-version: 3.50.4
+          channel: stable
+          cache: true
+
+      - name: Install packages
+        run: flutter pub get --enforce-lockfile
+
+      - name: Analyze and test
+        run: |
+          flutter analyze
+          flutter test
+
+      - name: Write the keystore
+        env:
+          ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+        run: |
+          if [[ -z "$ANDROID_KEYSTORE_BASE64" ]]; then
+            echo "::error::The ANDROID_KEYSTORE_BASE64 repository secret is not set."
+            exit 1
+          fi
+          base64 --decode <<< "$ANDROID_KEYSTORE_BASE64" > "$RUNNER_TEMP/release.jks"
+
+      - name: Build
+        env:
+          ANDROID_KEYSTORE_FILE: ${{ runner.temp }}/release.jks
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: flutter build apk --release
+
+      - name: Delete the keystore
+        if: always()
+        run: rm -f "$RUNNER_TEMP/release.jks"
+
+      - name: Check the APK
+        run: |
+          apk=build/app/outputs/flutter-apk/app-release.apk
+          tools=$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -n 1)
+
+          package=$("$tools/aapt2" dump badging "$apk" | grep '^package:')
+          echo "$package"
+          for expected in "name='$APP_ID'" "versionCode='$VERSION_CODE'" "versionName='$VERSION_NAME'"; do
+            if [[ "$package" != *"$expected"* ]]; then
+              echo "::error::The APK does not have $expected."
+              exit 1
+            fi
+          done
+
+          # The app promises that it cannot go online.
+          permissions=$("$tools/aapt2" dump permissions "$apk")
+          echo "$permissions"
+          if grep -q "android.permission.INTERNET" <<< "$permissions"; then
+            echo "::error::The APK asks for internet access."
+            exit 1
+          fi
+
+          certs=$("$tools/apksigner" verify --print-certs "$apk")
+          echo "$certs"
+          if ! grep -q "certificate SHA-256 digest: $RELEASE_CERT" <<< "$certs"; then
+            echo "::error::The APK is not signed with the release key."
+            exit 1
+          fi
+
+          mkdir dist
+          cp "$apk" dist/siga-companion.apk
+          (cd dist && sha256sum siga-companion.apk | tee siga-companion.apk.sha256)
+
+      - name: Attach the APK to this run
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: siga-companion-apk
+          path: dist/
+          if-no-files-found: error
+
+  release:
+    name: Publish the release
+    needs: build
+    if: github.ref_type == 'tag'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+
+    permissions:
+      contents: write # create the release
+
+    steps:
+      - name: Get the APK
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: siga-companion-apk
+          path: dist
+
+      - name: Create the GitHub release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          cd dist
+          sha256sum --check siga-companion.apk.sha256
+          cp siga-companion.apk "siga-companion-$GITHUB_REF_NAME.apk"
+
+          {
+            echo "Download **siga-companion.apk** below on your Android phone and open it. If Android asks, allow installs from your browser. Needs Android 7.0 or newer."
+            echo
+            echo "To update, install it over the version you have. Your bills stay."
+            echo
+            echo "SHA-256: \`$(cut -d' ' -f1 siga-companion.apk.sha256)\`"
+          } > ../notes.md
+
+          gh release create "$GITHUB_REF_NAME" \
+            siga-companion.apk "siga-companion-$GITHUB_REF_NAME.apk" \
+            --title "SIGA Companion $GITHUB_REF_NAME" \
+            --notes-file ../notes.md \
+            --verify-tag
