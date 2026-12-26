@@ -3,7 +3,8 @@ name: Release APK
 # Builds the signed Android APK.
 #
 # To release: raise the version in pubspec.yaml (and in
-# lib/features/settings/about_section.dart), then push a matching tag:
+# lib/features/settings/about_section.dart), say what changed in CHANGELOG.md,
+# then push a matching tag:
 #
 #   git tag v1.0.1
 #   git push origin v1.0.1
@@ -85,6 +86,20 @@ jobs:
           echo "VERSION_NAME=$name" >> "$GITHUB_ENV"
           echo "VERSION_CODE=$code" >> "$GITHUB_ENV"
 
+      - name: Read the release notes
+        run: |
+          awk -v heading="## $VERSION_NAME" '
+            { sub(/\r$/, "") }
+            /^## / { found = ($0 == heading); next }
+            found
+          ' CHANGELOG.md > "$RUNNER_TEMP/changes.md"
+          cat "$RUNNER_TEMP/changes.md"
+
+          if [[ "$GITHUB_REF_TYPE" == tag ]] && ! grep -q "[^[:space:]]" "$RUNNER_TEMP/changes.md"; then
+            echo "::error::CHANGELOG.md does not say what changed in $VERSION_NAME."
+            exit 1
+          fi
+
       - name: Set up Java
         uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
         with:
@@ -159,6 +174,7 @@ jobs:
 
           mkdir dist
           cp "$apk" dist/siga-companion.apk
+          cp "$RUNNER_TEMP/changes.md" dist/
           (cd dist && sha256sum siga-companion.apk | tee siga-companion.apk.sha256)
 
       - name: Attach the APK to this run
@@ -195,6 +211,11 @@ jobs:
           cp siga-companion.apk "siga-companion-$GITHUB_REF_NAME.apk"
 
           {
+            echo "## What changed"
+            cat changes.md
+            echo
+            echo "## Install"
+            echo
             echo "Download **siga-companion.apk** below on your Android phone and open it. If Android asks, allow installs from your browser. Needs Android 7.0 or newer."
             echo
             echo "To update, install it over the version you have. Your bills stay."
