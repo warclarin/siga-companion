@@ -12,7 +12,9 @@ name: Release APK
 # and 2 is Android's build number, which has to go up with every release.
 #
 # Started by hand, it makes a trial build: the APK is attached to the run and
-# nothing is released.
+# nothing is released:
+#
+#   gh workflow run release-apk.yml
 #
 # This link always downloads the newest release:
 #   https://github.com/warclarin/siga-companion/releases/latest/download/siga-companion.apk
