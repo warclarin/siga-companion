@@ -10,7 +10,8 @@ val releaseKeystore = System.getenv("ANDROID_KEYSTORE_FILE")?.takeIf { it.isNotE
 
 android {
     namespace = "com.warren.sigacompanion"
-    compileSdk = flutter.compileSdkVersion
+    // flutter_local_notifications needs 37, which is newer than Flutter's own.
+    compileSdk = 37
     ndkVersion = flutter.ndkVersion
 
     compileOptions {
