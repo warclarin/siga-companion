@@ -1,21 +1,88 @@
-# SIGA Companion
+<p align="center">
+  <img src="ios/Runner/Assets.xcassets/LaunchImage.imageset/LaunchImage@3x.png" width="112" alt="SIGA Companion logo: an electric bill on a gold square">
+</p>
 
-An unofficial app for keeping track of electric bills across several accounts,
-such as a home and a rental. Not made by or affiliated with NONECO.
+<h1 align="center">SIGA Companion</h1>
 
-- See what is owed on all accounts together, and which bills are overdue.
-- Add each month's bill, and mark it as paid.
-- Open GCash or Maya to pay a bill, with the account number copied for you
-  without dashes. You make the payment in the wallet; the app cannot see it.
-- Record the kWh on each bill to see how usage changes from month to month.
-- Choose light, dark, or the same theme as your phone.
+<p align="center"><b>All your electric bills, for every house, in one place.</b></p>
 
-You type in everything yourself. It is stored on your device, and the app
-makes no network requests. Your phone's own backup may include it. Without a
-backup, uninstalling the app or clearing its data deletes your bills.
+<p align="center">
+  <a href="https://github.com/warclarin/siga-companion/releases/latest/download/siga-companion.apk"><b>Download for Android</b></a>
+  &nbsp;·&nbsp; Android 7.0 or newer &nbsp;·&nbsp;
+  <a href="https://github.com/warclarin/siga-companion/releases">All versions</a>
+</p>
 
-The logo is drawn in `lib/core/widgets/app_logo.dart`. After changing it, run
-`flutter test tool/generate_icons.dart` to remake the app icons.
+One bill for home. One for the rental. Maybe one for your parents' house. SIGA
+Companion shows what you owe on all of them, what is late, and whether you are
+using more electricity than last month.
 
-See the [design](docs/superpowers/specs/2026-12-25-bill-manager-redesign-design.md)
-for scope and decisions, and [docs/plan.md](docs/plan.md) for the history.
+## The life of a bill
+
+**It arrives.** Type in the month and the amount. The due date, the kWh and a
+note are optional.
+
+**It's due.** Home adds up what you owe across all your accounts and points out
+what is overdue.
+
+**You pay it.** Tap *Pay bill*. The app copies your account number and opens
+GCash or Maya. You pay there, then come back and mark the bill as paid.
+
+**You compare it.** Add the kWh, and each month becomes a bar on a chart with a
+rough cost per kWh. A big jump gets a warning.
+
+## Your bills stay yours
+
+No sign-up, no ads, and no internet access: the app doesn't ask Android for it.
+Everything you type stays on your phone.
+
+That also means there is no copy anywhere else. Your phone's own backup may
+include your bills. Without one, uninstalling the app or clearing its data
+deletes them.
+
+## Good to know
+
+- You type in your bills yourself. The app doesn't fetch them.
+- It can't see payments you make in GCash or Maya, so mark each bill as paid.
+- It shows what is overdue when you open it, but doesn't send reminders.
+- The cost per kWh is the whole bill divided by its kWh, not your official rate.
+
+## Install
+
+1. On your Android phone, [download the app](https://github.com/warclarin/siga-companion/releases/latest/download/siga-companion.apk)
+   and open the file.
+2. If Android says your browser can't install apps, tap **Settings**, turn on
+   **Allow from this source**, and go back.
+3. Tap **Install**. Play Protect may warn you, because the app isn't on the
+   Play Store.
+
+To update, download it again and install it over the version you have. Your
+bills stay. There is no iPhone download yet.
+
+## Build it yourself
+
+Made with [Flutter](https://flutter.dev) 3.50.4, Riverpod and
+`shared_preferences`.
+
+```sh
+flutter pub get
+flutter run
+flutter analyze && flutter test
+```
+
+| Folder | What is in it |
+|---|---|
+| `lib/features/` | The screens: accounts, bills, payment, usage, settings |
+| `lib/data/` | Bills and accounts, and how they are saved on the phone |
+| `lib/core/` | Theme, logo, date and peso formats, shared widgets |
+| `lib/providers.dart` | App state, and totals such as what is owed |
+
+The app icons are drawn in code. After changing `lib/core/widgets/app_logo.dart`,
+run `flutter test tool/generate_icons.dart` to remake them.
+
+GitHub Actions builds and signs each release when a version tag is pushed. The
+steps are at the top of [release-apk.yml](.github/workflows/release-apk.yml).
+
+---
+
+SIGA Companion is an independent project. It is not made by or connected with
+NONECO. Check your official bill for the correct amount and due date.
