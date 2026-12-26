@@ -88,6 +88,12 @@ run `flutter test tool/generate_icons.dart` to remake them.
 GitHub Actions builds and signs each release when a version tag is pushed. The
 steps are at the top of [release-apk.yml](.github/workflows/release-apk.yml).
 
+## License
+
+The code is under the [MIT license](LICENSE): use it, change it and share it, as
+long as you keep the copyright notice. The Manrope font has its own
+[license](assets/fonts/OFL.txt).
+
 ---
 
 SIGA Companion is an independent project. It is not made by or connected with
