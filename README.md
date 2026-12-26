@@ -39,6 +39,30 @@ GCash or Maya. You pay there, then come back and mark the bill as paid.
 **You compare it.** Add the kWh, and each month becomes a bar on a chart with a
 rough cost per kWh. A big jump gets a warning.
 
+## Reminders
+
+<p align="center">
+  <img src="docs/screenshots/reminder-home.png" width="250" alt="Home: a note that Home, Rental and Store have no January bill yet, with Hide and Add Jan bill buttons">
+  &nbsp;&nbsp;
+  <img src="docs/screenshots/reminder-settings.png" width="250" alt="Settings: switches for the due date, reading day and missing bill reminders, all turned on">
+</p>
+
+| Reminder | When it comes |
+|---|---|
+| Due dates | 3 days before a bill is due, and on the day |
+| Reading day | On the day you set for that account |
+| Missing bill | On the last day of the month, if an account has no bill yet |
+
+They are off until you turn them on in **Settings → Reminders**. To set a reading
+day, open the menu beside an account and tap **Edit**. Mark a bill as paid or add
+the missing one, and its reminder is cancelled.
+
+Reminders come at about 9 in the morning, from the phone itself, so they work
+without internet. Some phones hold back notifications from apps you rarely open.
+If yours don't come, turn off battery limits for the app in your phone's settings.
+
+Even with notifications off, Home shows which accounts are still missing a bill.
+
 ## Your bills stay yours
 
 No sign-up, no ads, and no internet access: the app doesn't ask Android for it.
@@ -52,10 +76,6 @@ deletes them.
 
 - You type in your bills yourself. The app doesn't fetch them.
 - It can't see payments you make in GCash or Maya, so mark each bill as paid.
-- Reminders are off until you turn them on. They come at about 9 in the morning,
-  from the phone itself.
-- Some phones hold back notifications from apps you rarely open. If reminders
-  don't come, turn off battery limits for the app in your phone's settings.
 - The cost per kWh is the whole bill divided by its kWh, not your official rate.
 
 ## Install
