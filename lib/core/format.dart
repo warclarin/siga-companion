@@ -25,3 +25,15 @@ String formatDate(DateTime date) =>
 /// "Dec 2026".
 String formatMonth(DateTime date) =>
     '${monthNames[date.month - 1]} ${date.year}';
+
+/// 23 -> "23rd".
+String ordinal(int number) {
+  final suffix = switch ((number % 10, number % 100)) {
+    (_, 11 || 12 || 13) => 'th',
+    (1, _) => 'st',
+    (2, _) => 'nd',
+    (3, _) => 'rd',
+    _ => 'th',
+  };
+  return '$number$suffix';
+}

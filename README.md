@@ -24,11 +24,14 @@ using more electricity than last month.
 
 ## The life of a bill
 
+**It is read.** Set the day your meter is usually read, and get a reminder on that
+day. If the month ends without a bill, the app reminds you to add it.
+
 **It arrives.** Type in the month and the amount. The due date, the kWh and a
 note are optional.
 
 **It's due.** Home adds up what you owe across all your accounts and points out
-what is overdue.
+what is overdue. You get a reminder 3 days before a bill is due, and on the day.
 
 **You pay it.** Tap *Pay bill*. The app copies your account number and opens
 GCash or Maya. You pay there, then come back and mark the bill as paid.
@@ -49,7 +52,10 @@ deletes them.
 
 - You type in your bills yourself. The app doesn't fetch them.
 - It can't see payments you make in GCash or Maya, so mark each bill as paid.
-- It shows what is overdue when you open it, but doesn't send reminders.
+- Reminders are off until you turn them on. They come at about 9 in the morning,
+  from the phone itself.
+- Some phones hold back notifications from apps you rarely open. If reminders
+  don't come, turn off battery limits for the app in your phone's settings.
 - The cost per kWh is the whole bill divided by its kWh, not your official rate.
 
 ## Install
@@ -77,12 +83,12 @@ flutter analyze && flutter test
 
 | Folder | What is in it |
 |---|---|
-| `lib/features/` | The screens: accounts, bills, payment, usage, settings |
+| `lib/features/` | The screens: accounts, bills, payment, usage, reminders, settings |
 | `lib/data/` | Bills and accounts, and how they are saved on the phone |
 | `lib/core/` | Theme, logo, date and peso formats, shared widgets |
 | `lib/providers.dart` | App state, and totals such as what is owed |
 
-The app icons are drawn in code. After changing `lib/core/widgets/app_logo.dart`,
+The app and notification icons are drawn in code. After changing `lib/core/widgets/app_logo.dart`,
 run `flutter test tool/generate_icons.dart` to remake them.
 
 GitHub Actions builds and signs each release when a version tag is pushed. The

@@ -9,6 +9,7 @@ import '../../core/widgets/surfaces.dart';
 import '../../data/models/saved_account.dart';
 import '../../providers.dart';
 import '../bills/bill_form.dart';
+import '../reminders/reminder_cards.dart';
 import '../settings/settings_screen.dart';
 import 'account_card.dart';
 import 'accounts_hero.dart';
@@ -84,22 +85,27 @@ void _addAccount(BuildContext context) {
   );
 }
 
-Future<void> _addBill(BuildContext context, List<SavedAccount> accounts) async {
+/// For [month], or for the latest month without a bill.
+Future<void> _addBill(
+  BuildContext context,
+  List<SavedAccount> accounts, {
+  DateTime? month,
+}) async {
   final messenger = ScaffoldMessenger.of(context)..clearSnackBars();
   final account = accounts.length == 1
       ? accounts.single
       : await chooseAccount(context, accounts);
   if (account == null || !context.mounted) return;
-  final month = await Navigator.push(
+  final added = await Navigator.push(
     context,
     MaterialPageRoute<DateTime>(
-      builder: (_) => BillForm(accountId: account.id),
+      builder: (_) => BillForm(accountId: account.id, month: month),
     ),
   );
-  if (month == null) return;
+  if (added == null) return;
   messenger.showSnackBar(
     SnackBar(
-      content: Text('${formatMonth(month)} bill added to ${account.nickname}'),
+      content: Text('${formatMonth(added)} bill added to ${account.nickname}'),
       duration: const Duration(seconds: 3),
     ),
   );
@@ -117,6 +123,11 @@ class _Accounts extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         AccountsHero(accounts: accounts),
+        ReminderCards(
+          accounts: accounts,
+          onAddBill: (accounts, month) =>
+              _addBill(context, accounts, month: month),
+        ),
         const SizedBox(height: Gap.md),
         SectionHeader(
           'Your accounts',

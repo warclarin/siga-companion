@@ -5,6 +5,7 @@ import '../../core/theme.dart';
 import '../../core/widgets/actions.dart';
 import '../../core/widgets/surfaces.dart';
 import '../../providers.dart';
+import '../reminders/reminders_section.dart';
 import 'about_section.dart';
 
 class SettingsScreen extends ConsumerWidget {
@@ -47,6 +48,8 @@ class SettingsScreen extends ConsumerWidget {
               ),
             ),
           ),
+          const SizedBox(height: Gap.lg),
+          const RemindersSection(),
           const SizedBox(height: Gap.lg),
           const AboutSection(),
         ],

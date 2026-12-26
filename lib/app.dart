@@ -9,12 +9,15 @@ class SigaCompanionApp extends ConsumerWidget {
   const SigaCompanionApp({super.key});
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) => MaterialApp(
-    title: 'SIGA Companion',
-    debugShowCheckedModeBanner: false,
-    theme: buildTheme(Brightness.light),
-    darkTheme: buildTheme(Brightness.dark),
-    themeMode: ref.watch(themeModeProvider).value ?? ThemeMode.system,
-    home: const HomeScreen(),
-  );
+  Widget build(BuildContext context, WidgetRef ref) {
+    ref.listen(reminderScheduleProvider, (_, _) {});
+    return MaterialApp(
+      title: 'SIGA Companion',
+      debugShowCheckedModeBanner: false,
+      theme: buildTheme(Brightness.light),
+      darkTheme: buildTheme(Brightness.dark),
+      themeMode: ref.watch(themeModeProvider).value ?? ThemeMode.system,
+      home: const HomeScreen(),
+    );
+  }
 }

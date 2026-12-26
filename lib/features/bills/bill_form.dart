@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../core/format.dart';
 import '../../core/theme.dart';
+import '../../core/widgets/picker_field.dart';
 import '../../core/widgets/surfaces.dart';
 import '../../data/models/bill.dart';
 import '../../data/models/new_id.dart';
@@ -16,10 +17,13 @@ final _lastDate = DateTime(2100, 12, 31);
 /// Adds a bill to an account, or edits [bill] if one is given. Pops with the
 /// billing month once the bill is saved.
 class BillForm extends ConsumerStatefulWidget {
-  const BillForm({super.key, required this.accountId, this.bill});
+  const BillForm({super.key, required this.accountId, this.bill, this.month});
 
   final String accountId;
   final Bill? bill;
+
+  /// The month to start on. The latest without a bill, unless given.
+  final DateTime? month;
 
   @override
   ConsumerState<BillForm> createState() => _BillFormState();
@@ -31,7 +35,8 @@ class _BillFormState extends ConsumerState<BillForm> {
   late final _amount = TextEditingController(text: _text(widget.bill?.amount));
   late final _kwh = TextEditingController(text: _text(widget.bill?.kwh));
   late final _note = TextEditingController(text: widget.bill?.note);
-  late DateTime _period = widget.bill?.period ?? _latestFreeMonth();
+  late DateTime _period =
+      widget.bill?.period ?? widget.month ?? _latestFreeMonth();
   late DateTime? _dueDate = widget.bill?.dueDate;
   late bool _paid = widget.bill?.paid ?? false;
   late DateTime? _paidDate = widget.bill?.paidDate;
@@ -210,7 +215,7 @@ class _BillFormState extends ConsumerState<BillForm> {
                     if (_error case final error?)
                       ErrorMessage(error, key: _errorKey),
                     const Text('Only the month and the amount are needed.'),
-                    _PickerField(
+                    PickerField(
                       label: 'Month',
                       value: formatMonth(_period),
                       onTap: _pickMonth,
@@ -233,7 +238,7 @@ class _BillFormState extends ConsumerState<BillForm> {
                           ? 'Enter an amount like 2,310.80.'
                           : null,
                     ),
-                    _PickerField(
+                    PickerField(
                       label: 'Due date',
                       value: _dueDate == null ? null : formatDate(_dueDate!),
                       onTap: _pickDueDate,
@@ -278,7 +283,7 @@ class _BillFormState extends ConsumerState<BillForm> {
                       }),
                     ),
                     if (_paid)
-                      _PickerField(
+                      PickerField(
                         label: 'Paid on',
                         value: _paidDate == null
                             ? null
@@ -303,47 +308,6 @@ class _BillFormState extends ConsumerState<BillForm> {
           ),
         ),
       ],
-    ),
-  );
-}
-
-/// Looks like a text field, but opens a picker.
-class _PickerField extends StatelessWidget {
-  const _PickerField({
-    required this.label,
-    required this.value,
-    required this.onTap,
-    this.onClear,
-  });
-
-  final String label;
-  final String? value;
-  final VoidCallback onTap;
-
-  /// Null when a value is required.
-  final VoidCallback? onClear;
-
-  @override
-  Widget build(BuildContext context) => Semantics(
-    container: true,
-    button: true,
-    child: InkWell(
-      onTap: onTap,
-      borderRadius: BorderRadius.circular(Corner.md),
-      child: InputDecorator(
-        isEmpty: value == null,
-        decoration: InputDecoration(
-          labelText: label,
-          suffixIcon: value == null || onClear == null
-              ? const Icon(Icons.calendar_today_outlined)
-              : IconButton(
-                  tooltip: 'Clear ${label.toLowerCase()}',
-                  icon: const Icon(Icons.close),
-                  onPressed: onClear,
-                ),
-        ),
-        child: Text(value ?? ''),
-      ),
     ),
   );
 }

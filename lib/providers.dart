@@ -1,6 +1,6 @@
 import 'dart:async';
 
-import 'package:flutter/widgets.dart' show AppLifecycleListener;
+import 'package:flutter/widgets.dart' show AppLifecycleListener, debugPrint;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart' show ThemeMode;
 
@@ -8,7 +8,10 @@ import 'data/accounts_store.dart';
 import 'data/bills_store.dart';
 import 'data/models/bill.dart';
 import 'data/models/saved_account.dart';
+import 'data/reminder_store.dart';
+import 'data/reminders.dart';
 import 'data/theme_store.dart';
+import 'features/reminders/notification_service.dart';
 
 /// Overridden in tests to fix the current time.
 final clockProvider = Provider<DateTime Function()>((ref) => DateTime.now);
@@ -51,6 +54,102 @@ class ThemeModeNotifier extends AsyncNotifier<ThemeMode> {
   Future<void> choose(ThemeMode mode) async {
     await _store.save(mode);
     state = AsyncData(mode);
+  }
+}
+
+final reminderSettingsProvider =
+    AsyncNotifierProvider<ReminderSettingsNotifier, ReminderSettings>(
+      ReminderSettingsNotifier.new,
+    );
+
+class ReminderSettingsNotifier extends AsyncNotifier<ReminderSettings> {
+  final _store = ReminderStore();
+
+  @override
+  Future<ReminderSettings> build() => _store.load();
+
+  Future<void> change(
+    ReminderSettings Function(ReminderSettings current) change,
+  ) async {
+    final settings = change(await future);
+    await _store.save(settings);
+    state = AsyncData(settings);
+  }
+
+  /// Asks the user to allow notifications, if the phone still needs that.
+  Future<bool> askPhone() async {
+    try {
+      return await ref.read(notificationServiceProvider).requestPermission();
+    } catch (error) {
+      debugPrint('Could not ask for notifications: $error');
+      return false;
+    } finally {
+      ref.invalidate(notificationsAllowedProvider);
+    }
+  }
+}
+
+/// Whether the phone lets the app show notifications. Checked again when the
+/// user comes back, as they can change it in the phone's settings.
+final notificationsAllowedProvider = FutureProvider<bool>((ref) {
+  final listener = AppLifecycleListener(onResume: ref.invalidateSelf);
+  ref.onDispose(listener.dispose);
+  return ref.watch(notificationServiceProvider).isAllowed();
+});
+
+/// Hands the phone a new schedule whenever something it depends on changes, and
+/// when the app starts. The app keeps this running.
+final reminderScheduleProvider = Provider<void>((ref) {
+  final accounts = ref.watch(accountsProvider);
+  final bills = ref.watch(billsProvider);
+  final settings = ref.watch(reminderSettingsProvider);
+  ref.watch(todayProvider);
+  // The last schedule stays while something is loading or cannot be read.
+  if (accounts case AsyncData(value: final accounts)) {
+    if (bills case AsyncData(value: final bills)) {
+      if (settings case AsyncData(value: final settings)) {
+        ref
+            .watch(_schedulerProvider)
+            .replaceAll(
+              remindersFor(
+                accounts: accounts,
+                bills: bills,
+                settings: settings,
+                now: ref.read(clockProvider)(),
+              ),
+            );
+      }
+    }
+  }
+});
+
+final _schedulerProvider = Provider(
+  (ref) => _Scheduler(ref.watch(notificationServiceProvider)),
+);
+
+/// Replaces the schedule one at a time, always ending with the latest.
+class _Scheduler {
+  _Scheduler(this._phone);
+
+  final NotificationService _phone;
+  List<Reminder>? _next;
+  bool _busy = false;
+
+  Future<void> replaceAll(List<Reminder> reminders) async {
+    _next = reminders;
+    if (_busy) return;
+    _busy = true;
+    while (_next != null) {
+      final latest = _next!;
+      _next = null;
+      try {
+        await _phone.replaceAll(latest);
+      } catch (error) {
+        // Bills matter more than reminders. The next change tries again.
+        debugPrint('Reminders could not be scheduled: $error');
+      }
+    }
+    _busy = false;
   }
 }
 

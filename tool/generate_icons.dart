@@ -1,4 +1,4 @@
-// Makes the Android and iOS app icons from the logo in
+// Makes the app and notification icons from the logo in
 // lib/core/widgets/app_logo.dart. Run from the project folder:
 //
 //   flutter test tool/generate_icons.dart
@@ -36,6 +36,13 @@ void main() => test('generate icons', () async {
       108 * scale,
       (canvas) => _adaptive(canvas, (c) => paintLogoBill(c, oneColor: true)),
     );
+    // Android colours it, and shows it in the status bar.
+    final drawables = Directory('$_android/drawable-$name')..createSync();
+    await _savePng(
+      '${drawables.path}/ic_notification.png',
+      24 * scale,
+      _notification,
+    );
   }
 
   final icons = Directory('$_ios/AppIcon.appiconset');
@@ -70,6 +77,15 @@ void _rounded(Canvas canvas) {
     ),
   );
   _full(canvas);
+}
+
+/// The bill alone, filling the height of the small icon.
+void _notification(Canvas canvas) {
+  canvas
+    ..translate(50, 50)
+    ..scale(1.6)
+    ..translate(-50, -50);
+  paintLogoBill(canvas, oneColor: true);
 }
 
 /// Android shows only the middle 72 of an adaptive icon's 108 units.

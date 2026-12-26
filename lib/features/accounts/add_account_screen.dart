@@ -1,11 +1,14 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../core/format.dart';
 import '../../core/theme.dart';
+import '../../core/widgets/picker_field.dart';
 import '../../core/widgets/surfaces.dart';
 import '../../data/models/account_number.dart';
 import '../../data/models/saved_account.dart';
 import '../../providers.dart';
+import 'day_dialog.dart';
 import 'nickname.dart';
 
 /// Adds an account, or changes [account] if one is given.
@@ -24,6 +27,7 @@ class _AddAccountScreenState extends ConsumerState<AddAccountScreen> {
   late final _nickname = TextEditingController(text: widget.account?.nickname);
   late final _number = TextEditingController(text: widget.account?.numberLabel);
   final _numberFocus = FocusNode();
+  late int? _readingDay = widget.account?.readingDay;
   bool _saving = false;
   String? _error;
 
@@ -92,11 +96,16 @@ class _AddAccountScreenState extends ConsumerState<AddAccountScreen> {
             id: account.id,
             nickname: nickname,
             accountNumber: number,
+            readingDay: _readingDay,
           ),
         );
       } else {
         await accounts.add(
-          SavedAccount.create(nickname: nickname, accountNumber: number),
+          SavedAccount.create(
+            nickname: nickname,
+            accountNumber: number,
+            readingDay: _readingDay,
+          ),
         );
       }
       return null;
@@ -107,6 +116,11 @@ class _AddAccountScreenState extends ConsumerState<AddAccountScreen> {
           ? 'You have already saved account ${formatAccountNumber(number)}.'
           : 'The account could not be saved. Please try again.';
     }
+  }
+
+  Future<void> _pickReadingDay() async {
+    final day = await showDayDialog(context, initial: _readingDay);
+    if (day != null && mounted) setState(() => _readingDay = day);
   }
 
   bool _isTaken(String number) =>
@@ -175,6 +189,22 @@ class _AddAccountScreenState extends ConsumerState<AddAccountScreen> {
                                   'it blank.';
                       },
                       onFieldSubmitted: (_) => _submit(),
+                    ),
+                    const SizedBox(height: Gap.lg),
+                    PickerField(
+                      label: 'Reading day (optional)',
+                      value: switch (_readingDay) {
+                        final day? => 'Every ${ordinal(day)}',
+                        null => null,
+                      },
+                      helperText:
+                          'The day your meter is usually read. Used to remind '
+                          'you.',
+                      onTap: _saving ? null : _pickReadingDay,
+                      clearTooltip: 'Clear reading day',
+                      onClear: _saving
+                          ? null
+                          : () => setState(() => _readingDay = null),
                     ),
                     if (_error case final error?)
                       Padding(

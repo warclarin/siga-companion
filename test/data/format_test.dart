@@ -19,4 +19,11 @@ void main() {
     expect(formatDate(DateTime(2027, 1, 4)), 'Jan 4, 2027');
     expect(formatMonth(DateTime(2026, 12)), 'Dec 2026');
   });
+
+  test('days of the month read as ordinals', () {
+    expect([1, 2, 3, 4, 11, 12, 13, 21, 22, 23, 30, 31].map(ordinal), [
+      '1st', '2nd', '3rd', '4th', '11th', '12th', //
+      '13th', '21st', '22nd', '23rd', '30th', '31st',
+    ]);
+  });
 }

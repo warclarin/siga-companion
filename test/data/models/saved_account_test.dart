@@ -21,4 +21,21 @@ void main() {
     expect(ids, hasLength(100));
     expect(SavedAccount.create(nickname: 'Home').accountNumber, '');
   });
+
+  test('keeps the reading day', () {
+    const account = SavedAccount(id: 'a1', nickname: 'Home', readingDay: 29);
+    expect(SavedAccount.fromJson(account.toJson()).readingDay, 29);
+  });
+
+  test('an account from before reading days has none', () {
+    final account = SavedAccount.fromJson({'id': 'a1', 'nickname': 'Home'});
+    expect(account.readingDay, isNull);
+  });
+
+  test('a damaged reading day counts as not set', () {
+    for (final day in [0, 32, -1, '23', 2.5]) {
+      final account = SavedAccount.fromJson({'id': 'a1', 'readingDay': day});
+      expect(account.readingDay, isNull, reason: '$day');
+    }
+  });
 }
