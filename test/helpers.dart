@@ -11,6 +11,8 @@ import 'package:siga_companion/data/backup_status.dart';
 import 'package:siga_companion/data/models/bill.dart';
 import 'package:siga_companion/data/models/saved_account.dart';
 import 'package:siga_companion/data/reminders.dart';
+import 'package:siga_companion/data/widget_pages.dart';
+import 'package:siga_companion/features/home_widget/home_widget.dart';
 import 'package:siga_companion/features/reminders/notification_service.dart';
 import 'package:siga_companion/providers.dart';
 
@@ -86,6 +88,18 @@ class FakeNotifications implements NotificationService {
   }
 }
 
+/// A home screen that remembers what its widget was last told to show.
+class FakeHomeWidget implements HomeWidget {
+  List<WidgetPage> pages = [];
+  bool fails = false;
+
+  @override
+  Future<void> show(List<WidgetPage> pages) async {
+    if (fails) throw Exception('No widget here.');
+    this.pages = pages;
+  }
+}
+
 /// Shows the whole app, or only [screen] if given, on the given saved data.
 /// [rawBills] replaces the stored bills, for testing damaged data.
 Future<void> pumpApp(
@@ -97,6 +111,7 @@ Future<void> pumpApp(
   Brightness brightness = Brightness.light,
   DateTime Function()? clock,
   FakeNotifications? notifications,
+  FakeHomeWidget? homeWidget,
   ReminderSettings reminders = const ReminderSettings(answered: true),
   BackupStatus backup = const BackupStatus(),
   List<Override> overrides = const [],
@@ -119,6 +134,7 @@ Future<void> pumpApp(
         notificationServiceProvider.overrideWithValue(
           notifications ?? FakeNotifications(),
         ),
+        homeWidgetProvider.overrideWithValue(homeWidget ?? FakeHomeWidget()),
         ...overrides,
       ],
       child: screen == null

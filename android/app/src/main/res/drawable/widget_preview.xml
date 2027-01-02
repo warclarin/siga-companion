@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- A sketch of the widget for the widget picker, up to Android 11. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="180dp"
+    android:height="110dp"
+    android:viewportWidth="180"
+    android:viewportHeight="110">
+    <path
+        android:fillColor="@color/widget_gold"
+        android:pathData="M24,0h132a24,24 0 0 1 24,24v62a24,24 0 0 1 -24,24h-132a24,24 0 0 1 -24,-24v-62a24,24 0 0 1 24,-24z" />
+    <path
+        android:fillColor="@color/widget_text"
+        android:pathData="M18,20h56v6h-56z M18,38h112v18h-112z M18,70h72v6h-72z M18,84h92v6h-92z" />
+</vector>

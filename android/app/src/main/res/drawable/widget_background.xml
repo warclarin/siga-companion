@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The gold of HeroPanel in lib/core/widgets/surfaces.dart. -->
+<shape xmlns:android="http://schemas.android.com/apk/res/android">
+    <corners android:radius="@dimen/widget_corner" />
+    <gradient
+        android:angle="315"
+        android:endColor="@color/widget_gold"
+        android:startColor="@color/widget_gold_light" />
+</shape>

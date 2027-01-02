@@ -11,6 +11,7 @@ class SigaCompanionApp extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     ref.listen(reminderScheduleProvider, (_, _) {});
+    ref.listen(homeWidgetUpdateProvider, (_, _) {});
     return MaterialApp(
       title: 'SIGA Companion',
       debugShowCheckedModeBanner: false,
