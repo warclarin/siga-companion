@@ -11,6 +11,7 @@ import '../../data/models/bill.dart';
 import '../../data/models/saved_account.dart';
 import '../../providers.dart';
 import '../payment/payment_sheet.dart';
+import '../receipts/receipt_screen.dart';
 import 'bill_form.dart';
 import 'bill_row.dart';
 import 'overdue_pill.dart';
@@ -114,6 +115,9 @@ class _BillsTabState extends ConsumerState<BillsTab> {
       // Asked right after paying, while the receipt is at hand.
       onAddReference: bill.paid && bill.id == _moved && bill.reference.isEmpty
           ? () => _addReference(bill)
+          : null,
+      onViewReceipt: bill.paid && bill.receipt.isNotEmpty
+          ? () => openReceipt(context, bill.receipt)
           : null,
     );
     Widget row(Bill bill) => KeyedSubtree(

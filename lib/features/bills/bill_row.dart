@@ -16,6 +16,7 @@ class BillRow extends StatelessWidget {
     required this.onSetPaid,
     required this.onDelete,
     this.onAddReference,
+    this.onViewReceipt,
   });
 
   final Bill bill;
@@ -27,6 +28,9 @@ class BillRow extends StatelessWidget {
 
   /// Offers to add the payment's reference number. Null leaves the offer out.
   final VoidCallback? onAddReference;
+
+  /// Null for a bill without a photo of its receipt.
+  final VoidCallback? onViewReceipt;
 
   @override
   Widget build(BuildContext context) => Column(
@@ -70,16 +74,24 @@ class BillRow extends StatelessWidget {
           ),
         ],
       ),
-      if (onAddReference case final onAddReference?)
+      if (onAddReference != null || onViewReceipt != null)
         Padding(
           padding: const EdgeInsets.fromLTRB(Gap.xs, 0, Gap.md, Gap.sm),
-          child: Align(
-            alignment: AlignmentDirectional.centerStart,
-            child: TextButton.icon(
-              onPressed: onAddReference,
-              icon: const Icon(Icons.add),
-              label: const Text('Add reference number'),
-            ),
+          child: Wrap(
+            children: [
+              if (onViewReceipt != null)
+                TextButton.icon(
+                  onPressed: onViewReceipt,
+                  icon: const Icon(Icons.receipt_long_outlined),
+                  label: const Text('Receipt'),
+                ),
+              if (onAddReference != null)
+                TextButton.icon(
+                  onPressed: onAddReference,
+                  icon: const Icon(Icons.add),
+                  label: const Text('Add reference number'),
+                ),
+            ],
           ),
         ),
       if (!bill.paid)

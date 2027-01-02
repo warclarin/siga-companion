@@ -9,6 +9,7 @@ import '../../data/backup.dart';
 import '../../data/models/bill.dart';
 import '../../data/models/saved_account.dart';
 import '../../providers.dart';
+import 'backup_files.dart';
 
 /// Saves every account and bill to a file, and brings them back from one.
 class BackupSection extends ConsumerStatefulWidget {
@@ -48,9 +49,19 @@ class _BackupSectionState extends ConsumerState<BackupSection> {
           .read(backupFilesProvider)
           .save(
             'siga-companion-$day.json',
-            Backup(accounts: accounts, bills: bills, savedAt: now).encode(),
+            Backup(
+              accounts: accounts,
+              bills: bills,
+              savedAt: now,
+              photos: await ref
+                  .read(receiptStoreProvider)
+                  .readAll(receiptsOf(bills)),
+            ).encode(),
           );
       return saved ? 'Backup saved' : null;
+    } on BackupTooLargeException {
+      return 'There are too many receipt photos for one backup. Remove some '
+          'and try again.';
     } catch (error) {
       debugPrint('Could not save the backup: $error');
       return 'The backup could not be saved. Try another place.';

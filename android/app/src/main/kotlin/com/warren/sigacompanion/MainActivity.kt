@@ -8,11 +8,12 @@ import android.provider.DocumentsContract
 import io.flutter.embedding.android.FlutterActivity
 import io.flutter.embedding.engine.FlutterEngine
 import io.flutter.plugin.common.MethodChannel
+import java.io.File
 
 class MainActivity : FlutterActivity() {
     /// What the app is waiting for while the phone's file picker is open.
     private var fileResult: MethodChannel.Result? = null
-    private var textToSave: String? = null
+    private var pathToSave: String? = null
 
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
         super.configureFlutterEngine(flutterEngine)
@@ -36,7 +37,7 @@ class MainActivity : FlutterActivity() {
                         val intent = Intent(Intent.ACTION_CREATE_DOCUMENT)
                             .setType("application/json")
                             .putExtra(Intent.EXTRA_TITLE, call.argument<String>("name"))
-                        pickFile(intent, SAVE, result, call.argument<String>("text"))
+                        pickFile(intent, SAVE, result, call.argument<String>("path"))
                     }
                     // File managers disagree on the type of a .json file.
                     "open" -> pickFile(Intent(Intent.ACTION_OPEN_DOCUMENT).setType("*/*"), OPEN, result, null)
@@ -45,7 +46,7 @@ class MainActivity : FlutterActivity() {
             }
     }
 
-    private fun pickFile(intent: Intent, request: Int, result: MethodChannel.Result, text: String?) {
+    private fun pickFile(intent: Intent, request: Int, result: MethodChannel.Result, path: String?) {
         if (fileResult != null) {
             result.error("busy", "The file picker is already open.", null)
             return
@@ -53,7 +54,7 @@ class MainActivity : FlutterActivity() {
         try {
             startActivityForResult(intent.addCategory(Intent.CATEGORY_OPENABLE), request)
             fileResult = result
-            textToSave = text
+            pathToSave = path
         } catch (error: ActivityNotFoundException) {
             result.error("no_picker", error.message, null)
         }
@@ -67,9 +68,9 @@ class MainActivity : FlutterActivity() {
             return
         }
         val result = fileResult
-        val text = textToSave
+        val path = pathToSave
         fileResult = null
-        textToSave = null
+        pathToSave = null
         val uri = data?.data?.takeIf { resultCode == Activity.RESULT_OK }
         if (uri == null) {
             result?.success(null)
@@ -80,7 +81,7 @@ class MainActivity : FlutterActivity() {
             try {
                 val answer: Any = if (requestCode == SAVE) {
                     // The phone closed the app in the meantime: nothing to save.
-                    save(uri, checkNotNull(text))
+                    save(uri, File(checkNotNull(path)))
                 } else {
                     read(uri)
                 }
@@ -95,28 +96,45 @@ class MainActivity : FlutterActivity() {
         }.start()
     }
 
-    private fun save(uri: Uri, text: String): Boolean {
-        checkNotNull(contentResolver.openOutputStream(uri, "wt")).use { it.write(text.toByteArray()) }
+    // With photos a backup can be large, so it goes through a file in the app's
+    // cache. Android gives an app too little memory to pass it on as text.
+
+    private fun save(uri: Uri, file: File): Boolean {
+        checkNotNull(contentResolver.openOutputStream(uri, "wt")).use { output ->
+            file.inputStream().use { it.copyTo(output) }
+        }
         return true
     }
 
-    private fun read(uri: Uri): String =
-        checkNotNull(contentResolver.openInputStream(uri)).use { input ->
-            val bytes = java.io.ByteArrayOutputStream()
-            val buffer = ByteArray(8192)
-            while (true) {
-                val count = input.read(buffer)
-                if (count < 0) break
-                bytes.write(buffer, 0, count)
-                // Not a backup: years of bills take far less.
-                check(bytes.size() <= MAX_BYTES) { "The file is too large." }
+    /// The path of a copy. The app deletes it after reading.
+    private fun read(uri: Uri): String {
+        val copy = File(cacheDir, "opened-backup.json")
+        try {
+            checkNotNull(contentResolver.openInputStream(uri)).use { input ->
+                copy.outputStream().use { output ->
+                    val buffer = ByteArray(64 * 1024)
+                    var size = 0L
+                    while (true) {
+                        val count = input.read(buffer)
+                        if (count < 0) break
+                        size += count
+                        // Not a backup: years of receipts take less.
+                        check(size <= MAX_BYTES) { "The file is too large." }
+                        output.write(buffer, 0, count)
+                    }
+                }
             }
-            bytes.toString("UTF-8")
+        } catch (error: Exception) {
+            copy.delete()
+            throw error
         }
+        return copy.path
+    }
 
     private companion object {
         const val SAVE = 7101
         const val OPEN = 7102
-        const val MAX_BYTES = 10 * 1024 * 1024
+        /// The same as maxBackupBytes in backup_files.dart.
+        const val MAX_BYTES = 100 * 1024 * 1024
     }
 }

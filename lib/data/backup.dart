@@ -1,14 +1,17 @@
 import 'dart:convert';
+import 'dart:typed_data';
 
 import 'models/bill.dart';
 import 'models/saved_account.dart';
+import 'receipt_store.dart';
 
-/// Every account and bill, as kept in a file the user saves.
+/// Every account, bill and receipt photo, as kept in a file the user saves.
 class Backup {
   const Backup({
     required this.accounts,
     required this.bills,
     required this.savedAt,
+    this.photos = const {},
   });
 
   /// Throws [FormatException] unless all of [text] can be used. Restoring only
@@ -27,13 +30,12 @@ class Backup {
         } =>
           version > _version
                 ? throw const NewerBackupException()
-                : Backup(
-                    accounts: [for (final a in accounts) _account(a)],
-                    bills: [
-                      for (final b in bills)
-                        Bill.fromJson(b as Map<String, dynamic>),
-                    ],
-                    savedAt: DateTime.parse(savedAt),
+                : _read(
+                    accounts,
+                    bills,
+                    DateTime.parse(savedAt),
+                    // Version 1 had no photos.
+                    version == 1 ? const <String, dynamic>{} : json['photos'],
                   )
             .._check(),
         _ => throw const FormatException('Not a backup of this app.'),
@@ -46,15 +48,22 @@ class Backup {
   static const _app = 'siga_companion';
 
   /// When the format changes, raise this and convert older files in [decode].
-  static const _version = 1;
+  static const _version = 2;
 
   final List<SavedAccount> accounts;
   final List<Bill> bills;
   final DateTime savedAt;
 
+  /// By the name that [Bill.receipt] has.
+  final Map<String, Uint8List> photos;
+
   String encode() {
     final ids = {for (final account in accounts) account.id};
-    return const JsonEncoder.withIndent('  ').convert({
+    final used = {
+      for (final bill in bills)
+        if (ids.contains(bill.accountId)) bill.receipt,
+    };
+    final text = const JsonEncoder.withIndent('  ').convert({
       'app': _app,
       'version': _version,
       'savedAt': savedAt.toIso8601String(),
@@ -64,7 +73,73 @@ class Backup {
           // One without an account is never shown.
           if (ids.contains(bill.accountId)) bill.toJson(),
       ],
+      'photos': const <String, Object>{},
     });
+    if (photos.isEmpty) return text;
+    // Photos make up nearly all of a large backup. Text without special
+    // characters takes half the memory, so those are written as codes.
+    final all = StringBuffer(
+      text
+          .substring(0, text.lastIndexOf('{}'))
+          .replaceAllMapped(
+            RegExp('[^\x00-\x7F]'),
+            (match) => _code(match[0]!),
+          ),
+    )..write('{');
+    var separator = '';
+    for (final MapEntry(key: name, value: photo) in photos.entries) {
+      if (!used.contains(name)) continue;
+      all.write(
+        '$separator\n    ${jsonEncode(name)}: "${base64Encode(photo)}"',
+      );
+      separator = ',';
+    }
+    all.write('\n  }\n}');
+    return all.toString();
+  }
+
+  /// "₱" -> "\u20b1".
+  static String _code(String character) =>
+      '\\u${character.codeUnitAt(0).toRadixString(16).padLeft(4, '0')}';
+
+  static Backup _read(
+    List<dynamic> accounts,
+    List<dynamic> bills,
+    DateTime savedAt,
+    dynamic photos,
+  ) {
+    final included = {
+      for (final MapEntry(key: name, value: photo)
+          in (photos as Map<String, dynamic>).entries)
+        name: _photo(name, photo),
+    };
+    final used = <String>{};
+    return Backup(
+      accounts: [for (final a in accounts) _account(a)],
+      bills: [
+        for (final b in bills)
+          switch (Bill.fromJson(b as Map<String, dynamic>)) {
+            final bill when bill.receipt.isEmpty => bill,
+            // Its own photo. Two bills with the same one would lose it together.
+            final bill
+                when included.containsKey(bill.receipt) &&
+                    used.add(bill.receipt) =>
+              bill,
+            // The bill matters more than a photo that is not there.
+            final bill => bill.withReceipt(''),
+          },
+      ],
+      savedAt: savedAt,
+      photos: included..removeWhere((name, _) => !used.contains(name)),
+    );
+  }
+
+  /// The name ends up as the name of a file, so it cannot be just anything.
+  static Uint8List _photo(String name, dynamic photo) {
+    if (!isReceiptName(name)) {
+      throw const FormatException('A photo in the backup has a wrong name.');
+    }
+    return base64Decode(photo as String);
   }
 
   static SavedAccount _account(dynamic json) {

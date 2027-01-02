@@ -1,3 +1,5 @@
+import 'dart:io';
+
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
@@ -20,10 +22,12 @@ class _FakeFiles implements BackupFiles {
   String? name;
   bool cancelled = false;
   bool fails = false;
+  bool tooLarge = false;
 
   @override
   Future<bool> save(String name, String text) async {
     if (fails) throw PlatformException(code: 'failed');
+    if (tooLarge) throw const BackupTooLargeException();
     if (cancelled) return false;
     this.name = name;
     this.text = text;
@@ -61,11 +65,13 @@ Future<void> _pump(
   List<Bill>? bills,
   String? rawBills,
   bool full = false,
+  FakeReceipts? receipts,
 }) => pumpApp(
   tester,
   accounts: accounts,
   bills: bills ?? [_old],
   rawBills: rawBills,
+  receipts: receipts,
   screen: const SettingsScreen(),
   overrides: [
     backupFilesProvider.overrideWithValue(files),
@@ -200,7 +206,7 @@ void main() {
     await _tap(tester, 'Restore a backup');
     expect(find.textContaining('not a backup'), findsOneWidget);
 
-    files.text = _backup.replaceFirst('"version": 1', '"version": 9');
+    files.text = _backup.replaceFirst('"version": 2', '"version": 9');
     await _tap(tester, 'Restore a backup');
     expect(find.textContaining('newer version'), findsOneWidget);
 
@@ -221,20 +227,150 @@ void main() {
     expect(await _savedIds(), ['home', 'old']);
   });
 
-  testWidgets('the phone is asked in the way MainActivity.kt expects', (
-    tester,
-  ) async {
-    const channel = MethodChannel('com.warren.sigacompanion/files');
-    final calls = <MethodCall>[];
-    tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(channel, (
-      call,
-    ) async {
-      calls.add(call);
-      return null; // The user went back.
+  group('receipts', () {
+    final photo = Uint8List.fromList([1, 2, 3]);
+    final paid = bill(
+      'old',
+      period: DateTime(2026, 11),
+      paid: true,
+      receipt: 'old.jpg',
+    );
+    final withPhoto = Backup(
+      accounts: const [_rental],
+      bills: [
+        bill(
+          '11',
+          accountId: 'rental',
+          period: DateTime(2026, 11),
+          paid: true,
+          // The same name as the photo on the phone.
+          receipt: 'old.jpg',
+        ),
+        bill('12', accountId: 'rental', period: DateTime(2026, 12)),
+      ],
+      savedAt: testNow,
+      photos: {'old.jpg': photo},
+    ).encode();
+    late FakeReceipts receipts;
+    setUp(() => receipts = FakeReceipts({'old.jpg': Uint8List(1)}));
+
+    Future<void> restore(WidgetTester tester) async {
+      await _tap(tester, 'Restore a backup');
+      await _tap(tester, 'Restore');
+    }
+
+    testWidgets('are saved with the bills', (tester) async {
+      final files = _FakeFiles();
+      await _pump(tester, files, bills: [paid], receipts: receipts);
+      await _tap(tester, 'Save a backup');
+      expect(Backup.decode(files.text!).photos, {'old.jpg': Uint8List(1)});
     });
-    expect(await const BackupFiles().save('a.json', '{}'), isFalse);
-    expect(await const BackupFiles().open(), isNull);
-    expect([for (final c in calls) c.method], ['save', 'open']);
-    expect(calls.first.arguments, {'name': 'a.json', 'text': '{}'});
+
+    testWidgets('too many for one file is said plainly', (tester) async {
+      final files = _FakeFiles()..tooLarge = true;
+      await _pump(tester, files, bills: [paid], receipts: receipts);
+      await _tap(tester, 'Save a backup');
+      expect(find.textContaining('too many receipt photos'), findsOneWidget);
+    });
+
+    testWidgets('come back under a new name, and the old ones go', (
+      tester,
+    ) async {
+      await _pump(
+        tester,
+        _FakeFiles(withPhoto),
+        bills: [paid],
+        receipts: receipts,
+      );
+      await restore(tester);
+      expect(find.text('Backup restored'), findsOneWidget);
+      final name = (await savedBills()).first.receipt;
+      expect(name, isNot('old.jpg'));
+      expect(receipts.photos, {name: photo});
+    });
+
+    testWidgets('a full phone keeps everything as it was', (tester) async {
+      await _pump(
+        tester,
+        _FakeFiles(withPhoto),
+        bills: [paid],
+        receipts: receipts..full = true,
+      );
+      await restore(tester);
+      expect(find.text('The backup could not be restored.'), findsOneWidget);
+      expect(await _savedIds(), ['home', 'old']);
+      expect(receipts.photos.keys, ['old.jpg']);
+    });
+
+    testWidgets('failing halfway brings back the old bills with their photos', (
+      tester,
+    ) async {
+      await _pump(
+        tester,
+        _FakeFiles(withPhoto),
+        bills: [paid],
+        receipts: receipts,
+        full: true,
+      );
+      await restore(tester);
+      expect(await _savedIds(), ['home', 'old']);
+      expect((await savedBills()).single.receipt, 'old.jpg');
+      expect(receipts.photos, {'old.jpg': Uint8List(1)});
+    });
+  });
+
+  group('the phone', () {
+    const channel = MethodChannel('com.warren.sigacompanion/files');
+    late Directory cache;
+    late BackupFiles files;
+    setUp(() {
+      TestWidgetsFlutterBinding.ensureInitialized();
+      cache = Directory.systemTemp.createTempSync('backup_test');
+      files = BackupFiles(cache: () async => cache);
+    });
+    tearDown(() => cache.deleteSync(recursive: true));
+
+    void answer(Object? Function(MethodCall call) answer) =>
+        TestWidgetsFlutterBinding.instance.defaultBinaryMessenger
+            .setMockMethodCallHandler(channel, (call) async => answer(call));
+
+    test('is asked in the way MainActivity.kt expects', () async {
+      final calls = <MethodCall>[];
+      String? text;
+      answer((call) {
+        calls.add(call);
+        if (call.method == 'save') {
+          text = File((call.arguments as Map)['path'] as String)
+              .readAsStringSync();
+        }
+        return null; // The user went back.
+      });
+      expect(await files.save('a.json', '{"note": "Ñ ₱"}'), isFalse);
+      expect(await files.open(), isNull);
+      expect([for (final c in calls) c.method], ['save', 'open']);
+      expect((calls.first.arguments as Map).keys, ['name', 'path']);
+      expect(text, '{"note": "Ñ ₱"}');
+      expect(cache.listSync(), isEmpty);
+    });
+
+    test('leaves no copy behind after opening, whatever the file is', () async {
+      for (final (bytes, text) in [
+        ([0xC3, 0x91], 'Ñ'),
+        ([0xFF, 0xD8], '\uFFFD\uFFFD'),
+      ]) {
+        final copy = File('${cache.path}/opened')..writeAsBytesSync(bytes);
+        answer((_) => copy.path);
+        expect(await files.open(), text);
+        expect(cache.listSync(), isEmpty);
+      }
+    });
+
+    test('has the same limit in Kotlin as in Dart', () {
+      final kotlin = File(
+        'android/app/src/main/kotlin/com/warren/sigacompanion/MainActivity.kt',
+      ).readAsStringSync();
+      expect(maxBackupBytes, 100 * 1024 * 1024);
+      expect(kotlin, contains('MAX_BYTES = 100 * 1024 * 1024'));
+    });
   });
 }

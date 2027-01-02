@@ -12,6 +12,7 @@ class Bill {
     this.paid = false,
     this.paidDate,
     this.reference = '',
+    this.receipt = '',
     this.note = '',
   }) : period = DateTime(period.year, period.month);
 
@@ -34,6 +35,7 @@ class Bill {
         paid: json['paid'] == true,
         paidDate: _readDay(json['paidDate']),
         reference: json['reference'] as String? ?? '',
+        receipt: json['receipt'] as String? ?? '',
         note: json['note'] as String? ?? '',
       ),
     _ => throw const FormatException('A saved bill is damaged.'),
@@ -53,6 +55,10 @@ class Bill {
   /// The payment's reference number, such as the one from GCash or Maya.
   /// Empty without one.
   final String reference;
+
+  /// The file name of a photo of the receipt, kept by receipt_store.dart. Empty
+  /// without one.
+  final String receipt;
   final String note;
 
   String get periodLabel => formatMonth(period);
@@ -64,14 +70,22 @@ class Bill {
   Bill markPaid(DateTime date) =>
       _withPayment(true, DateTime(date.year, date.month, date.day), reference);
 
-  /// Keeps the reference number, in case this was a mistake. It is only shown
-  /// while the bill is paid.
+  /// Keeps the reference number and the receipt, in case this was a mistake.
+  /// They are only shown while the bill is paid.
   Bill markUnpaid() => _withPayment(false, null, reference);
 
   Bill withReference(String reference) =>
       _withPayment(paid, paidDate, reference);
 
-  Bill _withPayment(bool paid, DateTime? paidDate, String reference) => Bill(
+  Bill withReceipt(String receipt) =>
+      _withPayment(paid, paidDate, reference, receipt: receipt);
+
+  Bill _withPayment(
+    bool paid,
+    DateTime? paidDate,
+    String reference, {
+    String? receipt,
+  }) => Bill(
     id: id,
     accountId: accountId,
     period: period,
@@ -81,6 +95,7 @@ class Bill {
     paid: paid,
     paidDate: paidDate,
     reference: reference,
+    receipt: receipt ?? this.receipt,
     note: note,
   );
 
@@ -94,6 +109,7 @@ class Bill {
     'paid': paid,
     'paidDate': _day(paidDate),
     'reference': reference,
+    'receipt': receipt,
     'note': note,
   };
 }

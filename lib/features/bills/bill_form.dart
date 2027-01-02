@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -7,7 +9,10 @@ import '../../core/widgets/picker_field.dart';
 import '../../core/widgets/surfaces.dart';
 import '../../data/models/bill.dart';
 import '../../data/models/new_id.dart';
+import '../../data/receipt_store.dart';
 import '../../providers.dart';
+import '../receipts/ask_photo.dart';
+import '../receipts/receipt_field.dart';
 import 'month_dialog.dart';
 import 'number_input.dart';
 
@@ -43,6 +48,17 @@ class _BillFormState extends ConsumerState<BillForm> {
   late DateTime? _dueDate = widget.bill?.dueDate;
   late bool _paid = widget.bill?.paid ?? false;
   late DateTime? _paidDate = widget.bill?.paidDate;
+  late String _receipt = widget.bill?.receipt ?? '';
+
+  /// The photo that the saved bill has. Any other is deleted with the form.
+  late String _savedReceipt = _receipt;
+  late final ReceiptStore _receipts;
+
+  /// What went wrong with the last photo.
+  String? _photoError;
+
+  /// A photo is on its way.
+  bool _adding = false;
   bool _saving = false;
   String? _error;
 
@@ -66,7 +82,15 @@ class _BillFormState extends ConsumerState<BillForm> {
   bool get _isCurrent => ModalRoute.of(context)?.isCurrent ?? false;
 
   @override
+  void initState() {
+    super.initState();
+    _receipts = ref.read(receiptStoreProvider);
+  }
+
+  @override
   void dispose() {
+    // While saving, it is not known yet which photo stays.
+    if (!_saving) _dropUnsavedReceipt();
     _amount.dispose();
     _kwh.dispose();
     _note.dispose();
@@ -131,8 +155,46 @@ class _BillFormState extends ConsumerState<BillForm> {
     if (date != null && mounted) _change(() => _paidDate = date);
   }
 
+  void _dropUnsavedReceipt() {
+    if (_receipt != _savedReceipt) unawaited(_receipts.delete(_receipt));
+  }
+
+  /// Shows [name] as the receipt. The saved one stays until the bill is saved.
+  void _setReceipt(String name) {
+    _dropUnsavedReceipt();
+    _change(() {
+      _receipt = name;
+      _photoError = null;
+    });
+  }
+
+  Future<void> _addReceipt() async {
+    setState(() => _adding = true);
+    String? error;
+    try {
+      await withPhoto(
+        context,
+        ref,
+        title: _receipt.isEmpty ? 'Add receipt photo' : 'Replace photo',
+        use: (path) async {
+          final name = await _receipts.add(path);
+          // The user left the form in the meantime.
+          mounted ? _setReceipt(name) : await _receipts.delete(name);
+        },
+      );
+    } catch (e) {
+      debugPrint('Could not add the receipt: $e');
+      error = 'The photo could not be added. Please try again.';
+    }
+    if (!mounted) return;
+    setState(() {
+      _adding = false;
+      if (error != null) _photoError = error;
+    });
+  }
+
   Future<void> _submit() async {
-    if (_saving) return;
+    if (_saving || _adding) return;
     final invalid = _formKey.currentState!.validateGranularly();
     if (invalid.isNotEmpty) {
       // It can be out of view on a small screen.
@@ -145,7 +207,11 @@ class _BillFormState extends ConsumerState<BillForm> {
     });
     final messenger = ScaffoldMessenger.of(context);
     final error = await _saveBill();
+    if (error == null) _savedReceipt = _receipt;
+    if (!mounted) _dropUnsavedReceipt();
     if (!mounted || !_isCurrent) {
+      // From here on, closing the form takes care of the photo.
+      _saving = false;
       if (error != null) {
         messenger.showSnackBar(SnackBar(content: Text(error)));
       }
@@ -178,6 +244,7 @@ class _BillFormState extends ConsumerState<BillForm> {
       paid: _paid,
       paidDate: _paidDate,
       reference: _reference.text.trim(),
+      receipt: _receipt,
       note: _note.text.trim(),
     );
     try {
@@ -319,6 +386,12 @@ class _BillFormState extends ConsumerState<BillForm> {
                           helperMaxLines: 3,
                         ),
                       ),
+                      if (_photoError case final error?) ErrorMessage(error),
+                      ReceiptField(
+                        name: _receipt,
+                        onAdd: _adding ? null : _addReceipt,
+                        onRemove: () => _setReceipt(''),
+                      ),
                     ],
                   ],
                 ),
@@ -331,7 +404,7 @@ class _BillFormState extends ConsumerState<BillForm> {
           child: SizedBox(
             width: double.infinity,
             child: FilledButton(
-              onPressed: _saving ? null : _submit,
+              onPressed: _saving || _adding ? null : _submit,
               child: Text(_saving ? 'Saving…' : 'Save bill'),
             ),
           ),

@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Android's own backup stops altogether above 25 MB. Receipt photos can take
+     more, and the bills matter most, so the photos are left out. This is for
+     Android 11 and older. -->
+<full-backup-content>
+    <exclude domain="file" path="receipts/"/>
+</full-backup-content>

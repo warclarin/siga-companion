@@ -1,4 +1,5 @@
 import 'dart:convert';
+import 'dart:typed_data';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_riverpod/misc.dart' show Override;
@@ -9,7 +10,9 @@ import 'package:siga_companion/app.dart';
 import 'package:siga_companion/core/theme.dart';
 import 'package:siga_companion/data/models/bill.dart';
 import 'package:siga_companion/data/models/saved_account.dart';
+import 'package:siga_companion/data/receipt_store.dart';
 import 'package:siga_companion/data/reminders.dart';
+import 'package:siga_companion/features/receipts/photo_picker.dart';
 import 'package:siga_companion/features/reminders/notification_service.dart';
 import 'package:siga_companion/providers.dart';
 
@@ -32,6 +35,7 @@ Bill bill(
   bool paid = false,
   DateTime? paidDate,
   String reference = '',
+  String receipt = '',
   String note = '',
 }) => Bill(
   id: id,
@@ -43,6 +47,7 @@ Bill bill(
   paid: paid,
   paidDate: paidDate,
   reference: reference,
+  receipt: receipt,
   note: note,
 );
 
@@ -85,6 +90,70 @@ class FakeNotifications implements NotificationService {
   }
 }
 
+/// A camera and gallery that give the photo at [next], or null for a user who
+/// goes back.
+class FakePhotos implements PhotoPicker {
+  FakePhotos([this.next]);
+
+  String? next;
+  String? lostPhoto;
+  bool fails = false;
+  final asked = <String>[];
+  final discarded = <String>[];
+
+  @override
+  Future<String?> pick({required bool camera}) async {
+    asked.add(camera ? 'camera' : 'gallery');
+    if (fails) throw Exception('No camera here.');
+    return next;
+  }
+
+  @override
+  Future<String?> lost() async => lostPhoto;
+
+  @override
+  Future<void> discard(String path) async {
+    discarded.add(path);
+    if (path == lostPhoto) lostPhoto = null;
+  }
+}
+
+/// Keeps photos in memory. Real files do not work inside a widget test.
+class FakeReceipts implements ReceiptStore {
+  FakeReceipts([Map<String, Uint8List> photos = const {}])
+    : photos = {...photos};
+
+  final Map<String, Uint8List> photos;
+  bool full = false;
+  int _written = 0;
+
+  @override
+  Future<String> add(String path) => write(utf8.encode(path));
+
+  @override
+  Future<String> write(Uint8List photo) async {
+    if (full) throw Exception('The phone is full.');
+    final name = 'new${++_written}.jpg';
+    photos[name] = photo;
+    return name;
+  }
+
+  @override
+  Future<Uint8List?> read(String name) async => photos[name];
+
+  @override
+  Future<Map<String, Uint8List>> readAll(Set<String> names) async => {
+    for (final name in names) name: ?photos[name],
+  };
+
+  @override
+  Future<void> delete(String name) async => photos.remove(name);
+
+  @override
+  Future<void> keepOnly(Set<String> names) async =>
+      photos.removeWhere((name, _) => !names.contains(name));
+}
+
 /// Shows the whole app, or only [screen] if given, on the given saved data.
 /// [rawBills] replaces the stored bills, for testing damaged data.
 Future<void> pumpApp(
@@ -96,6 +165,7 @@ Future<void> pumpApp(
   Brightness brightness = Brightness.light,
   DateTime Function()? clock,
   FakeNotifications? notifications,
+  FakeReceipts? receipts,
   ReminderSettings reminders = const ReminderSettings(answered: true),
   List<Override> overrides = const [],
 }) async {
@@ -116,6 +186,7 @@ Future<void> pumpApp(
         notificationServiceProvider.overrideWithValue(
           notifications ?? FakeNotifications(),
         ),
+        receiptStoreProvider.overrideWithValue(receipts ?? FakeReceipts()),
         ...overrides,
       ],
       child: screen == null

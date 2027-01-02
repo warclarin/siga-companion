@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -22,4 +24,5 @@ Future<void> main() async {
       child: const SigaCompanionApp(),
     ),
   );
+  unawaited(deleteUnusedReceipts(container));
 }

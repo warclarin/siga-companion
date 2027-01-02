@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:typed_data';
 
 import 'package:flutter/widgets.dart' show AppLifecycleListener, debugPrint;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -9,10 +10,12 @@ import 'data/backup.dart';
 import 'data/bills_store.dart';
 import 'data/models/bill.dart';
 import 'data/models/saved_account.dart';
+import 'data/receipt_store.dart';
 import 'data/reminder_store.dart';
 import 'data/reminders.dart';
 import 'data/theme_store.dart';
 import 'features/backup/backup_files.dart';
+import 'features/receipts/photo_picker.dart';
 import 'features/reminders/notification_service.dart';
 
 /// Overridden in tests to fix the current time.
@@ -33,6 +36,18 @@ final todayProvider = Provider<DateTime>((ref) {
 final accountsStoreProvider = Provider<AccountsStore>((ref) => AccountsStore());
 
 final billsStoreProvider = Provider<BillsStore>((ref) => BillsStore());
+
+final receiptStoreProvider = Provider<ReceiptStore>(
+  (ref) => const ReceiptStore(),
+);
+
+final photoPickerProvider = Provider<PhotoPicker>((ref) => PhotoPicker());
+
+/// The photo with this name, or null if it is gone.
+final receiptPhotoProvider = FutureProvider.autoDispose
+    .family<Uint8List?, String>(
+      (ref, name) => ref.watch(receiptStoreProvider).read(name),
+    );
 
 final accountsProvider =
     AsyncNotifierProvider<AccountsNotifier, List<SavedAccount>>(
@@ -239,6 +254,20 @@ class BillsNotifier extends _SavedListNotifier<Bill> {
   Future<void> _write(List<Bill> items) =>
       ref.read(billsStoreProvider).save(items);
 
+  /// Also deletes the photos that no bill has any more, once that is saved.
+  @override
+  Future<void> _change(List<Bill> Function(List<Bill> current) change) async {
+    var unused = <String>{};
+    await super._change((current) {
+      final changed = change(current);
+      unused = receiptsOf(current).difference(receiptsOf(changed));
+      return changed;
+    });
+    for (final name in unused) {
+      await ref.read(receiptStoreProvider).delete(name);
+    }
+  }
+
   /// Adds [bill], or replaces the one with the same id. Throws [StateError]
   /// if the account has another bill for that month.
   Future<void> upsert(Bill bill) => _change((current) {
@@ -289,23 +318,75 @@ class BillsNotifier extends _SavedListNotifier<Bill> {
 
 final backupFilesProvider = Provider<BackupFiles>((ref) => const BackupFiles());
 
-/// Puts [backup] in place of every account and bill. If that fails halfway,
-/// the bills from before are put back.
+/// The names of the photos that [bills] have.
+Set<String> receiptsOf(Iterable<Bill> bills) => {
+  for (final bill in bills)
+    if (bill.receipt.isNotEmpty) bill.receipt,
+};
+
+/// Deletes photos that no bill has, such as when the phone closed the app
+/// before the bill was saved. Only for when the app starts.
+Future<void> deleteUnusedReceipts(ProviderContainer container) async {
+  try {
+    final bills = await container.read(billsProvider.future);
+    await container.read(receiptStoreProvider).keepOnly(receiptsOf(bills));
+  } catch (error) {
+    // Without the bills there is no telling which photos they have.
+    debugPrint('Could not look for unused receipts: $error');
+  }
+}
+
+/// Puts [backup] in place of every account, bill and photo. If that fails
+/// halfway, the bills from before are put back. Their photos are only deleted
+/// at the end.
 Future<void> restoreBackup(WidgetRef ref, Backup backup) async {
   final accounts = ref.read(accountsProvider.notifier);
   final bills = ref.read(billsProvider.notifier);
+  final receipts = ref.read(receiptStoreProvider);
   List<Bill>? before;
   try {
     before = await ref.read(billsProvider.future);
   } catch (_) {
     // Damaged bills are what a backup is for.
   }
-  await bills.replaceAll(backup.bills);
+  final written = <String>{};
+  Future<void> deleteWritten() async {
+    for (final name in written) {
+      await receipts.delete(name);
+    }
+  }
+
+  try {
+    final restored = <Bill>[];
+    for (final bill in backup.bills) {
+      final photo = backup.photos[bill.receipt];
+      if (photo == null) {
+        restored.add(bill.withReceipt(''));
+        continue;
+      }
+      // A new name, as the phone may still have a photo with this one.
+      final name = await receipts.write(photo);
+      written.add(name);
+      restored.add(bill.withReceipt(name));
+    }
+    await bills.replaceAll(restored);
+  } catch (_) {
+    await deleteWritten();
+    rethrow;
+  }
   try {
     await accounts.replaceAll(backup.accounts);
   } catch (_) {
-    if (before != null) await bills.replaceAll(before);
+    if (before != null) {
+      await bills.replaceAll(before);
+      await deleteWritten();
+    }
     rethrow;
+  }
+  try {
+    await receipts.keepOnly(written);
+  } catch (error) {
+    debugPrint('Could not delete the old receipts: $error');
   }
 }
 
