@@ -1,6 +1,5 @@
 import 'package:material_ui/material_ui.dart';
 
-import '../../core/language.dart';
 import '../../core/format.dart';
 import '../../core/theme.dart';
 import '../../core/widgets/surfaces.dart';
@@ -61,28 +60,17 @@ class BillRow extends StatelessWidget {
           Padding(
             padding: const EdgeInsets.only(top: Gap.xs),
             child: PopupMenuButton<VoidCallback>(
-              tooltip: t(
-                'Options for ${bill.periodLabel}',
-                'Mga opsyon para sa ${bill.periodLabel}',
-              ),
+              tooltip: 'Options for ${bill.periodLabel}',
               onSelected: (action) => action(),
               itemBuilder: (_) => [
                 if (bill.paid)
                   PopupMenuItem(
                     value: () => onSetPaid(false),
-                    child: Text(
-                      t('Mark as unpaid', 'Markahang hindi pa bayad'),
-                    ),
+                    child: const Text('Mark as unpaid'),
                   ),
                 if (onShare case final onShare?)
-                  PopupMenuItem(
-                    value: onShare,
-                    child: Text(t('Share', 'Ibahagi')),
-                  ),
-                PopupMenuItem(
-                  value: onDelete,
-                  child: Text(t('Delete', 'Burahin')),
-                ),
+                  PopupMenuItem(value: onShare, child: const Text('Share')),
+                PopupMenuItem(value: onDelete, child: const Text('Delete')),
               ],
             ),
           ),
@@ -96,7 +84,7 @@ class BillRow extends StatelessWidget {
             child: TextButton.icon(
               onPressed: onViewReceipt,
               icon: const Icon(Icons.receipt_long_outlined),
-              label: Text(t('Receipt', 'Resibo')),
+              label: Text('Receipt'),
             ),
           ),
         ),
@@ -128,15 +116,12 @@ class _UnpaidActions extends StatelessWidget {
     final pay = FilledButton(
       style: style,
       onPressed: onPay,
-      child: Text(t('Pay bill', 'Magbayad'), textAlign: TextAlign.center),
+      child: const Text('Pay bill', textAlign: TextAlign.center),
     );
     final markPaid = FilledButton(
       style: quietButtonStyle(context).merge(style),
       onPressed: onMarkPaid,
-      child: Text(
-        t('Mark as paid', 'Nabayaran na'),
-        textAlign: TextAlign.center,
-      ),
+      child: Text('Mark as paid', textAlign: TextAlign.center),
     );
     return MediaQuery.textScalerOf(context).scale(16) > 20
         ? Column(
@@ -166,12 +151,11 @@ class _BillSummary extends StatelessWidget {
     final facts = [
       if (bill.paid)
         if (bill.paidDate case final date?)
-          t('Paid ${formatDate(date)}', 'Binayaran noong ${formatDate(date)}')
+          'Paid ${formatDate(date)}'
         else
-          t('Paid', 'Bayad na'),
+          'Paid',
       if (!bill.paid)
-        if (bill.dueDate case final date?)
-          t('Due ${formatDate(date)}', 'Due sa ${formatDate(date)}'),
+        if (bill.dueDate case final date?) 'Due ${formatDate(date)}',
       if (bill.kwh case final kwh?) formatKwh(kwh),
       if (bill.note.isNotEmpty) bill.note,
     ];
@@ -199,14 +183,10 @@ class _BillSummary extends StatelessWidget {
   }
 
   StatusPill get _statusPill => overdue
-      ? StatusPill(
-          label: t('Overdue', 'Overdue'),
+      ? const StatusPill(
+          label: 'Overdue',
           icon: Icons.error_outline,
           tone: Tone.danger,
         )
-      : StatusPill(
-          label: t('Unpaid', 'Hindi pa bayad'),
-          icon: Icons.schedule,
-          tone: Tone.due,
-        );
+      : const StatusPill(label: 'Unpaid', icon: Icons.schedule, tone: Tone.due);
 }

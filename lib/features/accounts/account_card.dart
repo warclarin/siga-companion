@@ -1,7 +1,6 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
-import '../../core/language.dart';
 import '../../core/format.dart';
 import '../../core/theme.dart';
 import '../../core/widgets/actions.dart';
@@ -32,16 +31,13 @@ class AccountCard extends ConsumerWidget {
   Future<void> _delete(BuildContext context, WidgetRef ref, int bills) async {
     final confirmed = await confirmRemoval(
       context,
-      title: t(
-        'Delete ${account.nickname}?',
-        'Burahin ang ${account.nickname}?',
-      ),
+      title: 'Delete ${account.nickname}?',
       message:
           '${switch (bills) {
-            0 => t('This account has no bills.', 'Walang bill ang account na ito.'),
-            1 => t('This also deletes its 1 bill from this device.', 'Mabubura rin sa phone na ito ang 1 bill nito.'),
-            _ => t('This also deletes its $bills bills from this device.', 'Mabubura rin sa phone na ito ang $bills bill nito.'),
-          }} ${t('Deleting cannot be undone.', 'Hindi na ito maibabalik kapag nabura.')}',
+            0 => 'This account has no bills.',
+            1 => 'This also deletes its 1 bill from this device.',
+            _ => 'This also deletes its $bills bills from this device.',
+          }} Deleting cannot be undone.',
     );
     if (!confirmed || !context.mounted) return;
     await saveOrWarn(
@@ -92,10 +88,7 @@ class AccountCard extends ConsumerWidget {
             ),
           ),
           PopupMenuButton<_Action>(
-            tooltip: t(
-              'Options for ${account.nickname}',
-              'Mga opsyon para sa ${account.nickname}',
-            ),
+            tooltip: 'Options for ${account.nickname}',
             onSelected: (action) => switch (action) {
               _Action.edit => _open(
                 context,
@@ -103,15 +96,9 @@ class AccountCard extends ConsumerWidget {
               ),
               _Action.delete => _delete(context, ref, bills.length),
             },
-            itemBuilder: (_) => [
-              PopupMenuItem(
-                value: _Action.edit,
-                child: Text(t('Edit', 'I-edit')),
-              ),
-              PopupMenuItem(
-                value: _Action.delete,
-                child: Text(t('Delete', 'Burahin')),
-              ),
+            itemBuilder: (_) => const [
+              PopupMenuItem(value: _Action.edit, child: Text('Edit')),
+              PopupMenuItem(value: _Action.delete, child: Text('Delete')),
             ],
           ),
         ],
@@ -122,8 +109,8 @@ class AccountCard extends ConsumerWidget {
 
 Widget _status(List<Bill> bills, DateTime today) {
   if (bills.isEmpty) {
-    return StatusPill(
-      label: t('No bills yet', 'Wala pang bill'),
+    return const StatusPill(
+      label: 'No bills yet',
       icon: Icons.receipt_long_outlined,
     );
   }
@@ -132,8 +119,8 @@ Widget _status(List<Bill> bills, DateTime today) {
       if (!bill.paid) bill,
   ];
   if (unpaid.isEmpty) {
-    return StatusPill(
-      label: t('Paid up', 'Bayad na lahat'),
+    return const StatusPill(
+      label: 'Paid up',
       icon: Icons.check_circle_outline,
       tone: Tone.success,
     );
@@ -143,9 +130,7 @@ Widget _status(List<Bill> bills, DateTime today) {
   // Unpaid bills run by due date.
   final due = unpaid.first.dueDate;
   return StatusPill(
-    label: due == null
-        ? t('Unpaid', 'Hindi pa bayad')
-        : t('Due ${formatDate(due)}', 'Due sa ${formatDate(due)}'),
+    label: due == null ? 'Unpaid' : 'Due ${formatDate(due)}',
     icon: Icons.schedule,
     tone: Tone.due,
   );

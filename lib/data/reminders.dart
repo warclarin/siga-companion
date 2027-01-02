@@ -1,4 +1,3 @@
-import '../core/language.dart';
 import '../core/format.dart';
 import 'models/bill.dart';
 import 'models/saved_account.dart';
@@ -99,20 +98,12 @@ List<Reminder> remindersFor({
           if (bill.accountId != account.id || bill.paid || due == null) {
             continue;
           }
-          final when = daysLeft == 0
-              ? t('today', 'ngayon')
-              : t('in $daysLeft days', 'sa loob ng $daysLeft araw');
-          final title = t(
-            '${account.nickname} bill due $when',
-            'Bill ng ${account.nickname}, due $when',
-          );
+          final when = daysLeft == 0 ? 'today' : 'in $daysLeft days';
+          final title = '${account.nickname} bill due $when';
           final amount = formatPeso(bill.amount);
           add(DateTime(due.year, due.month, due.day - daysLeft), (
             title: title,
-            body: t(
-              '$amount, due ${monthNames[due.month - 1]} ${due.day}',
-              '$amount, due sa ${monthNames[due.month - 1]} ${due.day}',
-            ),
+            body: '$amount, due ${monthNames[due.month - 1]} ${due.day}',
             line: '$title: $amount',
           ));
         }
@@ -137,16 +128,10 @@ List<Reminder> remindersFor({
       }
     }
     for (final MapEntry(key: day, value: read) in readings.entries) {
-      final title = t(
-        'Today is reading day for ${accountNames(read)}',
-        'Babasahin ngayon ang metro ng ${accountNames(read)}',
-      );
+      final title = 'Today is reading day for ${accountNames(read)}';
       add(DateTime(month.year, month.month, day), (
         title: title,
-        body: t(
-          'Add the bill when it arrives.',
-          'Idagdag ang bill pagdating nito.',
-        ),
+        body: 'Add the bill when it arrives.',
         line: title,
       ));
     }
@@ -160,15 +145,9 @@ List<Reminder> remindersFor({
       if (late.isNotEmpty) {
         final name = monthNames[month.month - 1];
         add(DateTime(month.year, month.month, lastDay), (
-          title: t('Add your $name bill', 'Idagdag ang bill mo ng $name'),
-          body: t(
-            'No bill yet for ${accountNames(late)}',
-            'Wala pang bill ang ${accountNames(late)}',
-          ),
-          line: t(
-            'No $name bill yet for ${accountNames(late)}',
-            'Wala pang bill ng $name ang ${accountNames(late)}',
-          ),
+          title: 'Add your $name bill',
+          body: 'No bill yet for ${accountNames(late)}',
+          line: 'No $name bill yet for ${accountNames(late)}',
         ));
       }
     }
@@ -222,10 +201,7 @@ Reminder _reminder(DateTime time, List<_Item> items) => items.length == 1
     ? (time: time, title: items.single.title, body: items.single.body)
     : (
         time: time,
-        title: t(
-          '${items.length} bill reminders',
-          '${items.length} paalala tungkol sa bill',
-        ),
+        title: '${items.length} bill reminders',
         body: items.map((item) => item.line).join('\n'),
       );
 
@@ -244,5 +220,5 @@ int _dayIn(DateTime month, int day) {
 String accountNames(List<SavedAccount> accounts) {
   final names = [for (final account in accounts) account.nickname];
   final last = names.removeLast();
-  return names.isEmpty ? last : '${names.join(', ')} ${t('and', 'at')} $last';
+  return names.isEmpty ? last : '${names.join(', ')} and $last';
 }

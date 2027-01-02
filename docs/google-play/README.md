@@ -74,7 +74,6 @@ Keep your own copy of the key and its passwords. You can't get it back from Goog
 > • Keep photos of your receipts
 > • Give each account its own icon or photo
 > • See what you owe in a home screen widget
-> • Use it in English or Filipino
 > • Share a bill as a picture, for example with a tenant
 > • Save a backup file and restore it on a new phone
 >

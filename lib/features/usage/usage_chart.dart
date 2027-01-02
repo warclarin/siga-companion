@@ -3,7 +3,6 @@ import 'dart:math';
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
-import '../../core/language.dart';
 import '../../core/format.dart';
 import '../../core/theme.dart';
 import '../../core/widgets/surfaces.dart';
@@ -67,12 +66,7 @@ class _UsageChartState extends State<UsageChart> {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         if (chosen == null)
-          Text(
-            t(
-              'No kWh was added for these months.',
-              'Walang inilagay na kWh para sa mga buwang ito.',
-            ),
-          )
+          const Text('No kWh was added for these months.')
         else
           _Details(chosen),
         const SizedBox(height: Gap.lg),
@@ -93,7 +87,7 @@ class _UsageChartState extends State<UsageChart> {
           Row(
             children: [
               IconButton(
-                tooltip: t('Earlier months', 'Mas naunang mga buwan'),
+                tooltip: 'Earlier months',
                 onPressed: page < pages - 1 ? () => _turn(page + 1) : null,
                 icon: const Icon(Icons.chevron_left),
               ),
@@ -105,7 +99,7 @@ class _UsageChartState extends State<UsageChart> {
                 ),
               ),
               IconButton(
-                tooltip: t('Later months', 'Mas huling mga buwan'),
+                tooltip: 'Later months',
                 onPressed: page > 0 ? () => _turn(page - 1) : null,
                 icon: const Icon(Icons.chevron_right),
               ),
@@ -147,10 +141,7 @@ class _Details extends StatelessWidget {
               style: text.bodySmall?.merge(aligned),
             ),
             Text(switch (bill.costPerKwh) {
-              final cost? => t(
-                '${formatPeso(cost)} per kWh',
-                '${formatPeso(cost)} kada kWh',
-              ),
+              final cost? => '${formatPeso(cost)} per kWh',
               // Keeps the chart in place while going through the months.
               null => '',
             }, style: text.bodySmall?.merge(aligned)),
@@ -259,10 +250,7 @@ class _Columns extends StatelessWidget {
               ),
               Flexible(
                 child: Text(
-                  t(
-                    'Average ${formatKwh(average)}',
-                    'Karaniwan ${formatKwh(average)}',
-                  ),
+                  'Average ${formatKwh(average)}',
                   style: theme.textTheme.bodySmall?.copyWith(color: muted),
                 ),
               ),
@@ -323,12 +311,10 @@ class _Month extends StatelessWidget {
     final cost = bill.costPerKwh;
     return Semantics(
       container: true,
-      label: t(
-        '${bill.periodLabel}: ${formatKwh(bill.kwh!)}. '
-            'The bill was ${formatPeso(bill.amount)}'
-            '${cost == null ? '' : ', about ${formatPeso(cost)} per kWh'}.',
-        '${bill.periodLabel}: ${formatKwh(bill.kwh!)}. Ang bill ay ${formatPeso(bill.amount)}${cost == null ? '' : ', mga ${formatPeso(cost)} kada kWh'}.',
-      ),
+      label:
+          '${bill.periodLabel}: ${formatKwh(bill.kwh!)}. '
+          'The bill was ${formatPeso(bill.amount)}'
+          '${cost == null ? '' : ', about ${formatPeso(cost)} per kWh'}.',
       excludeSemantics: true,
       child: column,
     );

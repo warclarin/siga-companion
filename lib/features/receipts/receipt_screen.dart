@@ -2,15 +2,12 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
-import '../../core/language.dart';
 import '../../core/theme.dart';
 import '../../providers.dart';
 
-String get _missing => t(
-  'This photo is no longer on your phone. You can remove it from the bill and '
-      'add another.',
-  'Wala na sa phone mo ang litratong ito. Maaari mo itong alisin sa bill at magdagdag ng iba.',
-);
+const _missing =
+    'This photo is no longer on your phone. You can remove it from the bill and '
+    'add another.';
 
 /// Shows the receipt with this [name] on the whole screen.
 Future<void> openReceipt(BuildContext context, String name) => Navigator.push(
@@ -55,7 +52,7 @@ class _ReceiptScreenState extends State<ReceiptScreen> {
 
   @override
   Widget build(BuildContext context) => Scaffold(
-    appBar: AppBar(title: Text(t('Receipt', 'Resibo'))),
+    appBar: AppBar(title: const Text('Receipt')),
     body: SafeArea(
       child: GestureDetector(
         onDoubleTapDown: (details) => _tapped = details.localPosition,
@@ -80,7 +77,7 @@ class _MissingPhoto extends StatelessWidget {
   const _MissingPhoto();
 
   @override
-  Widget build(BuildContext context) => Center(
+  Widget build(BuildContext context) => const Center(
     child: SingleChildScrollView(
       padding: EdgeInsets.all(Gap.lg),
       child: Text(_missing, textAlign: TextAlign.center),
@@ -112,7 +109,7 @@ class ReceiptPhoto extends ConsumerWidget {
           photo,
           fit: fit,
           cacheWidth: width,
-          semanticLabel: t('Photo of the receipt', 'Litrato ng resibo'),
+          semanticLabel: 'Photo of the receipt',
           errorBuilder: (_, _, _) => missing,
         ),
         AsyncData() || AsyncError() => missing,

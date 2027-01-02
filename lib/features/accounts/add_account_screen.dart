@@ -3,7 +3,6 @@ import 'dart:async';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
-import '../../core/language.dart';
 import '../../core/format.dart';
 import '../../core/theme.dart';
 import '../../core/widgets/picker_field.dart';
@@ -99,7 +98,7 @@ class _AddAccountScreenState extends ConsumerState<AddAccountScreen> {
       await withPhoto(
         context,
         ref,
-        title: t('Photo of the account', 'Litrato ng account'),
+        title: 'Photo of the account',
         purpose: PhotoUse.account,
         use: (path) async {
           final name = await _photos.add(path);
@@ -109,10 +108,7 @@ class _AddAccountScreenState extends ConsumerState<AddAccountScreen> {
       );
     } catch (e) {
       debugPrint('Could not add the photo: $e');
-      error = t(
-        'The photo could not be added. Please try again.',
-        'Hindi naidagdag ang litrato. Pakisubukan ulit.',
-      );
+      error = 'The photo could not be added. Please try again.';
     }
     if (!mounted) return;
     setState(() {
@@ -148,11 +144,11 @@ class _AddAccountScreenState extends ConsumerState<AddAccountScreen> {
     // From here on, closing the form takes care of the photo.
     _saving = false;
     final done = widget.account == null
-        ? t('$nickname added', 'Naidagdag ang $nickname')
-        : t('$nickname updated', 'Na-update ang $nickname');
+        ? '$nickname added'
+        : '$nickname updated';
     messenger.showSnackBar(
       SnackBar(
-        content: Text(error ?? done),
+        content: Text(error ?? '$nickname $done'),
         duration: const Duration(seconds: 3),
       ),
     );
@@ -190,14 +186,8 @@ class _AddAccountScreenState extends ConsumerState<AddAccountScreen> {
       // A failed write can throw the same type of error as a duplicate number,
       // so look for the number itself.
       return mounted && _isTaken(number)
-          ? t(
-              'You have already saved account ${formatAccountNumber(number)}.',
-              'Naka-save na ang account ${formatAccountNumber(number)}.',
-            )
-          : t(
-              'The account could not be saved. Please try again.',
-              'Hindi na-save ang account. Pakisubukan ulit.',
-            );
+          ? 'You have already saved account ${formatAccountNumber(number)}.'
+          : 'The account could not be saved. Please try again.';
     }
   }
 
@@ -216,13 +206,7 @@ class _AddAccountScreenState extends ConsumerState<AddAccountScreen> {
   Widget build(BuildContext context) {
     final adding = widget.account == null;
     return Scaffold(
-      appBar: AppBar(
-        title: Text(
-          adding
-              ? t('Add account', 'Magdagdag ng account')
-              : t('Edit account', 'I-edit ang account'),
-        ),
-      ),
+      appBar: AppBar(title: Text(adding ? 'Add account' : 'Edit account')),
       body: Column(
         children: [
           Expanded(
@@ -239,12 +223,7 @@ class _AddAccountScreenState extends ConsumerState<AddAccountScreen> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
-                    Text(
-                      t(
-                        'Give the account a name you will recognize.',
-                        'Bigyan ang account ng pangalang madali mong makikilala.',
-                      ),
-                    ),
+                    const Text('Give the account a name you will recognize.'),
                     const SizedBox(height: Gap.lg),
                     NicknameField(
                       controller: _nickname,
@@ -279,17 +258,12 @@ class _AddAccountScreenState extends ConsumerState<AddAccountScreen> {
                       autovalidateMode:
                           AutovalidateMode.onUserInteractionIfError,
                       textInputAction: TextInputAction.done,
-                      decoration: InputDecoration(
-                        labelText: t(
-                          'Account number (optional)',
-                          'Account number (opsyonal)',
-                        ),
+                      decoration: const InputDecoration(
+                        labelText: 'Account number (optional)',
                         hintText: '00-00000-000',
                         errorMaxLines: 3,
-                        helperText: t(
-                          'Printed on your bill. Copied when you pay.',
-                          'Nakasulat sa bill mo. Kinokopya kapag magbabayad ka.',
-                        ),
+                        helperText:
+                            'Printed on your bill. Copied when you pay.',
                         helperMaxLines: 3,
                       ),
                       // A missing digit could send a payment to the wrong
@@ -298,37 +272,23 @@ class _AddAccountScreenState extends ConsumerState<AddAccountScreen> {
                         final digits = plainAccountNumber(value!).length;
                         return digits == 0 || digits == accountNumberLength
                             ? null
-                            : t(
-                                'Enter all $accountNumberLength digits, or leave '
-                                    'it blank.',
-                                'Ilagay ang lahat ng $accountNumberLength na numero, o iwanang blangko.',
-                              );
+                            : 'Enter all $accountNumberLength digits, or leave '
+                                  'it blank.';
                       },
                       onFieldSubmitted: (_) => _submit(),
                     ),
                     const SizedBox(height: Gap.lg),
                     PickerField(
-                      label: t(
-                        'Reading day (optional)',
-                        'Araw ng pagbasa ng metro (opsyonal)',
-                      ),
+                      label: 'Reading day (optional)',
                       value: switch (_readingDay) {
-                        final day? => t(
-                          'Every ${ordinal(day)}',
-                          'Tuwing ${ordinal(day)}',
-                        ),
+                        final day? => 'Every ${ordinal(day)}',
                         null => null,
                       },
-                      helperText: t(
-                        'The day your meter is usually read. Used to remind '
-                            'you.',
-                        'Ang araw na karaniwang binabasa ang metro mo. Ginagamit sa pagpapaalala.',
-                      ),
+                      helperText:
+                          'The day your meter is usually read. Used to remind '
+                          'you.',
                       onTap: _saving ? null : _pickReadingDay,
-                      clearTooltip: t(
-                        'Clear reading day',
-                        'Alisin ang araw ng pagbasa',
-                      ),
+                      clearTooltip: 'Clear reading day',
                       onClear: _saving
                           ? null
                           : () => setState(() => _readingDay = null),
@@ -352,10 +312,10 @@ class _AddAccountScreenState extends ConsumerState<AddAccountScreen> {
                 onPressed: _saving || _adding ? null : _submit,
                 child: Text(
                   _saving
-                      ? t('Saving…', 'Sine-save…')
+                      ? 'Saving…'
                       : adding
-                      ? t('Save account', 'I-save ang account')
-                      : t('Save changes', 'I-save ang binago'),
+                      ? 'Save account'
+                      : 'Save changes',
                 ),
               ),
             ),
@@ -381,10 +341,7 @@ class _Suggestions extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         const SizedBox(height: 12),
-        Text(
-          t('Suggestions', 'Mga mungkahi'),
-          style: theme.textTheme.bodySmall,
-        ),
+        Text('Suggestions', style: theme.textTheme.bodySmall),
         ListenableBuilder(
           listenable: controller,
           builder: (_, _) => Wrap(

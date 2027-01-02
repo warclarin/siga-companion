@@ -1,7 +1,6 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
-import '../../core/language.dart';
 import '../../core/format.dart';
 import '../../core/theme.dart';
 import '../../core/widgets/async_view.dart';
@@ -21,7 +20,7 @@ class YearTab extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) => AsyncView(
     value: ref.watch(usageSeriesForAccountProvider(accountId)),
     onRetry: () => ref.invalidate(billsProvider),
-    errorMessage: t('Could not load your year.', 'Hindi ma-load ang taon mo.'),
+    errorMessage: 'Could not load your year.',
     builder: (bills) => YearView(
       bills: bills,
       builder: (year) => _sections(YearSummary.of(bills, year)),
@@ -38,20 +37,12 @@ class YearTab extends ConsumerWidget {
         lastYear: summary.year - 1,
         change: change,
         note: months == 1
-            ? t(
-                'Compares the 1 month that has a bill in both years.',
-                'Inihahambing ang 1 buwan na may bill sa parehong taon.',
-              )
-            : t(
-                'Compares the $months months that have a bill in both years.',
-                'Inihahambing ang $months buwan na may bill sa parehong taon.',
-              ),
+            ? 'Compares the 1 month that has a bill in both years.'
+            : 'Compares the $months months that have a bill in both years.',
       ),
     ],
     const SizedBox(height: Gap.xl),
-    SectionHeader(
-      t('Bills in ${summary.year}', 'Mga bill noong ${summary.year}'),
-    ),
+    SectionHeader('Bills in ${summary.year}'),
     AppCard(
       padding: EdgeInsets.zero,
       child: Column(
@@ -79,29 +70,18 @@ class _Total extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text(
-          t('Total for ${summary.year}', 'Kabuuan para sa ${summary.year}'),
-          style: text.titleMedium,
-        ),
+        Text('Total for ${summary.year}', style: text.titleMedium),
         const SizedBox(height: Gap.sm),
         AmountText(formatPeso(summary.total)),
         const SizedBox(height: Gap.sm),
         Text(
-          count == 1
-              ? '1 bill'
-              : t(
-                  '$count bills, paid and unpaid together',
-                  '$count bill, kasama ang bayad at hindi pa',
-                ),
+          count == 1 ? '1 bill' : '$count bills, paid and unpaid together',
           style: text.titleMedium,
         ),
         if (missing > 0)
           Text(
-            t(
-              'Not a full year: $missing '
-                  '${missing == 1 ? 'month has' : 'months have'} no bill.',
-              'Hindi buong taon: $missing buwan ang walang bill.',
-            ),
+            'Not a full year: $missing '
+            '${missing == 1 ? 'month has' : 'months have'} no bill.',
           ),
       ],
     );
@@ -121,14 +101,8 @@ class _Facts extends StatelessWidget {
       spacing: Gap.md,
       children: [
         for (final (label, amount) in [
-          (t('Average per bill', 'Karaniwan bawat bill'), summary.average),
-          (
-            t(
-              'Highest: ${highest.periodLabel}',
-              'Pinakamataas: ${highest.periodLabel}',
-            ),
-            highest.amount,
-          ),
+          ('Average per bill', summary.average),
+          ('Highest: ${highest.periodLabel}', highest.amount),
         ])
           MergeSemantics(
             child: SpreadRow(

@@ -1,7 +1,6 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
-import '../../core/language.dart';
 import '../../core/format.dart';
 import '../../core/theme.dart';
 import '../../core/widgets/surfaces.dart';
@@ -35,33 +34,18 @@ class NextBillCard extends ConsumerWidget {
             spacing: Gap.xs,
             children: [
               Text(
-                t(
-                  'Next bill, ${formatMonth(estimate.period)}',
-                  'Susunod na bill, ${formatMonth(estimate.period)}',
-                ),
+                'Next bill, ${formatMonth(estimate.period)}',
                 style: text.titleMedium,
               ),
-              AmountText(
-                t('About $amount', 'Mga $amount'),
-                style: text.titleLarge,
-              ),
+              AmountText('About $amount', style: text.titleLarge),
               Text(
                 lowest == highest
-                    ? t(
-                        'Your last 3 bills were $lowest each.',
-                        'Tig-$lowest ang huling 3 bill mo.',
-                      )
-                    : t(
-                        'Your last 3 bills were $lowest to $highest.',
-                        '$lowest hanggang $highest ang huling 3 bill mo.',
-                      ),
+                    ? 'Your last 3 bills were $lowest each.'
+                    : 'Your last 3 bills were $lowest to $highest.',
               ),
               Text(
-                t(
-                  'This is a rough guess from those 3 bills, not an official '
-                      'figure.',
-                  'Tantiya lang ito mula sa 3 bill na iyon, hindi opisyal na halaga.',
-                ),
+                'This is a rough guess from those 3 bills, not an official '
+                'figure.',
                 style: text.bodySmall,
               ),
             ],

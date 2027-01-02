@@ -1,6 +1,5 @@
 import 'package:material_ui/material_ui.dart';
 
-import '../../core/language.dart';
 import '../../core/theme.dart';
 
 const nicknameMaxLength = 30;
@@ -30,18 +29,18 @@ enum AccountKind {
 
   /// What the icon is called, for screen readers.
   String get label => switch (this) {
-    home => t('Home', 'Bahay'),
-    rental => t('Rental', 'Paupahan'),
-    store => t('Store', 'Tindahan'),
-    other => t('Buildings', 'Mga gusali'),
-    family => t('Family', 'Pamilya'),
-    office => t('Office', 'Opisina'),
-    farm => t('Farm', 'Bukid'),
-    restaurant => t('Restaurant', 'Kainan'),
-    workshop => t('Workshop', 'Talyer'),
-    school => t('School', 'Paaralan'),
-    church => t('Church', 'Simbahan'),
-    water => t('Water pump', 'Bomba ng tubig'),
+    home => 'Home',
+    rental => 'Rental',
+    store => 'Store',
+    other => 'Buildings',
+    family => 'Family',
+    office => 'Office',
+    farm => 'Farm',
+    restaurant => 'Restaurant',
+    workshop => 'Workshop',
+    school => 'School',
+    church => 'Church',
+    water => 'Water pump',
   };
 
   /// The one picked as [icon], or else the one that fits [nickname].
@@ -55,9 +54,8 @@ enum AccountKind {
       );
 }
 
-String? validateNickname(String? value) => (value ?? '').trim().isEmpty
-    ? t('Enter a nickname.', 'Maglagay ng palayaw.')
-    : null;
+String? validateNickname(String? value) =>
+    (value ?? '').trim().isEmpty ? 'Enter a nickname.' : null;
 
 class NicknameField extends StatelessWidget {
   const NicknameField({
@@ -86,10 +84,7 @@ class NicknameField extends StatelessWidget {
     textCapitalization: TextCapitalization.words,
     textInputAction: TextInputAction.next,
     autovalidateMode: AutovalidateMode.onUserInteraction,
-    decoration: InputDecoration(
-      labelText: t('Nickname', 'Palayaw'),
-      errorMaxLines: 3,
-    ),
+    decoration: const InputDecoration(labelText: 'Nickname', errorMaxLines: 3),
     validator: validateNickname,
     onFieldSubmitted: (_) => onSubmitted(),
   );

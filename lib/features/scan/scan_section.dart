@@ -1,6 +1,5 @@
 import 'package:material_ui/material_ui.dart';
 
-import '../../core/language.dart';
 import '../../core/theme.dart';
 import '../../core/widgets/surfaces.dart';
 
@@ -30,11 +29,7 @@ class ScanSection extends StatelessWidget {
           style: quietButtonStyle(context),
           onPressed: onScan,
           icon: const Icon(Icons.document_scanner_outlined),
-          label: Text(
-            reading
-                ? t('Reading the bill…', 'Binabasa ang bill…')
-                : t('Scan bill', 'I-scan ang bill'),
-          ),
+          label: Text(reading ? 'Reading the bill…' : 'Scan bill'),
         ),
         if (note case final note?)
           Container(

@@ -18,11 +18,6 @@ Future<void> main() async {
   } catch (_) {
     // The app follows the phone's theme instead.
   }
-  try {
-    await container.read(languageProvider.notifier).load();
-  } catch (_) {
-    // The app opens in English instead.
-  }
   runApp(
     UncontrolledProviderScope(
       container: container,

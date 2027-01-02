@@ -1,6 +1,5 @@
 import 'package:material_ui/material_ui.dart';
 
-import '../../core/language.dart';
 import '../../core/format.dart';
 import '../../core/theme.dart';
 import '../../core/widgets/surfaces.dart';
@@ -54,16 +53,14 @@ class _NoBills extends StatelessWidget {
   const _NoBills();
 
   @override
-  Widget build(BuildContext context) => Center(
+  Widget build(BuildContext context) => const Center(
     child: SingleChildScrollView(
       child: EmptyState(
         icon: Icons.calendar_month_outlined,
-        title: t('No bills yet', 'Wala pang bill'),
-        message: t(
-          'Add your bills, and their total for each year will show '
-              'here.',
-          'Idagdag ang mga bill mo, at lalabas dito ang kabuuan nila bawat taon.',
-        ),
+        title: 'No bills yet',
+        message:
+            'Add your bills, and their total for each year will show '
+            'here.',
       ),
     ),
   );
@@ -95,11 +92,7 @@ class _YearPicker extends StatelessWidget {
     final index = years.indexOf(year);
     return Row(
       children: [
-        _button(
-          t('Earlier year', 'Mas naunang taon'),
-          Icons.chevron_left,
-          index - 1,
-        ),
+        _button('Earlier year', Icons.chevron_left, index - 1),
         Expanded(
           child: Semantics(
             liveRegion: true,
@@ -110,11 +103,7 @@ class _YearPicker extends StatelessWidget {
             ),
           ),
         ),
-        _button(
-          t('Later year', 'Mas huling taon'),
-          Icons.chevron_right,
-          index + 1,
-        ),
+        _button('Later year', Icons.chevron_right, index + 1),
       ],
     );
   }
@@ -141,7 +130,7 @@ class YearComparison extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        SectionHeader(t('Compared with $lastYear', 'Kumpara sa $lastYear')),
+        SectionHeader('Compared with $lastYear'),
         AppCard(
           child: MergeSemantics(
             child: Column(
@@ -149,7 +138,7 @@ class YearComparison extends StatelessWidget {
               spacing: Gap.xs,
               children: [
                 Text(
-                  describeChange(change, t('in $lastYear', 'noong $lastYear')),
+                  describeChange(change, 'in $lastYear'),
                   style: text.titleMedium,
                 ),
                 Text(note, style: text.bodySmall),
@@ -165,20 +154,12 @@ class YearComparison extends StatelessWidget {
 /// "₱200.00 more than Dec 2025 (+10%)".
 String describeChange(AmountChange change, String before) {
   final size = formatPeso(change.difference.abs());
-  if (size == formatPeso(0)) return t('Same as $before', 'Kapareho $before');
+  if (size == formatPeso(0)) return 'Same as $before';
   final more = change.difference > 0;
   final percent = switch (change.percent?.round()) {
     null => '',
-    0 => t(' (under 1%)', ' (wala pang 1%)'),
+    0 => ' (under 1%)',
     final percent => ' (${more ? '+' : ''}$percent%)',
   };
-  return more
-      ? t(
-          '$size more than $before$percent',
-          'Mas mataas nang $size kaysa $before$percent',
-        )
-      : t(
-          '$size less than $before$percent',
-          'Mas mababa nang $size kaysa $before$percent',
-        );
+  return '$size ${more ? 'more' : 'less'} than $before$percent';
 }

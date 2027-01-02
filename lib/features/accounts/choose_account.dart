@@ -1,6 +1,5 @@
 import 'package:material_ui/material_ui.dart';
 
-import '../../core/language.dart';
 import '../../core/theme.dart';
 import '../../core/widgets/surfaces.dart';
 import '../../data/models/saved_account.dart';
@@ -22,14 +21,9 @@ Future<SavedAccount?> chooseAccount(
     child: Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Padding(
+        const Padding(
           padding: EdgeInsets.symmetric(horizontal: Gap.lg),
-          child: SectionHeader(
-            t(
-              'Which account is the bill for?',
-              'Para sa aling account ang bill?',
-            ),
-          ),
+          child: SectionHeader('Which account is the bill for?'),
         ),
         for (final account in accounts)
           ListTile(

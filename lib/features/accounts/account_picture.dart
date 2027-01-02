@@ -1,7 +1,6 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
-import '../../core/language.dart';
 import '../../core/theme.dart';
 import '../../core/widgets/surfaces.dart';
 import '../receipts/receipt_screen.dart';
@@ -74,15 +73,12 @@ class AccountPictureField extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text(
-          t('Icon or photo', 'Icon o litrato'),
-          style: Theme.of(context).textTheme.titleMedium,
-        ),
+        Text('Icon or photo', style: Theme.of(context).textTheme.titleMedium),
         const SizedBox(height: Gap.sm),
         if (photo.isNotEmpty)
           Semantics(
             image: true,
-            label: t('Photo of the account', 'Litrato ng account'),
+            label: 'Photo of the account',
             child: AccountPicture(
               nickname: nickname.text,
               icon: icon,
@@ -135,17 +131,10 @@ class AccountPictureField extends StatelessWidget {
             TextButton.icon(
               onPressed: onAddPhoto,
               icon: const Icon(Icons.add_a_photo_outlined),
-              label: Text(
-                photo.isEmpty
-                    ? t('Use a photo', 'Gumamit ng litrato')
-                    : t('Replace photo', 'Palitan ang litrato'),
-              ),
+              label: Text(photo.isEmpty ? 'Use a photo' : 'Replace photo'),
             ),
             if (photo.isNotEmpty)
-              TextButton(
-                onPressed: onRemovePhoto,
-                child: Text(t('Use an icon', 'Gumamit ng icon')),
-              ),
+              TextButton(onPressed: onRemovePhoto, child: Text('Use an icon')),
           ],
         ),
       ],

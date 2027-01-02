@@ -241,10 +241,6 @@ void main() {
       reminders: const ReminderSettings(dueDates: true, answered: true),
       notifications: FakeNotifications()..allowed = false,
     );
-    // Settings is longer than this screen, and builds only what is near.
-    await tester.scrollUntilVisible(
-      find.textContaining('Your phone is blocking'),
-      200,
-    );
+    expect(find.textContaining('Your phone is blocking'), findsOneWidget);
   });
 }

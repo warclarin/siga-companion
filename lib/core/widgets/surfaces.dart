@@ -1,6 +1,5 @@
 import 'package:material_ui/material_ui.dart';
 
-import '../language.dart';
 import '../format.dart';
 import '../theme.dart';
 
@@ -318,10 +317,7 @@ class UnofficialNote extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Text(
-    t(
-      'Unofficial app. Works without internet.',
-      'Hindi opisyal na app. Gumagana kahit walang internet.',
-    ),
+    'Unofficial app. Works without internet.',
     style: Theme.of(context).textTheme.bodySmall,
     textAlign: TextAlign.center,
   );
@@ -451,19 +447,14 @@ class AllPaidUp extends StatelessWidget {
   const AllPaidUp({super.key});
 
   @override
-  Widget build(BuildContext context) => Column(
+  Widget build(BuildContext context) => const Column(
     crossAxisAlignment: CrossAxisAlignment.stretch,
     children: [
       Align(alignment: AlignmentDirectional.centerStart, child: SuccessMark()),
       SizedBox(height: 12),
-      AmountText(t('All paid up', 'Bayad na lahat')),
+      AmountText('All paid up'),
       SizedBox(height: Gap.xs),
-      Text(
-        t(
-          'Nothing to pay. Enjoy your day!',
-          'Wala kang babayaran. Magandang araw!',
-        ),
-      ),
+      Text('Nothing to pay. Enjoy your day!'),
     ],
   );
 }

@@ -1,7 +1,6 @@
 import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../../core/language.dart';
 import '../../data/backup.dart';
 import '../../data/models/bill.dart';
 import '../../data/models/saved_account.dart';
@@ -24,14 +23,9 @@ Future<String?> saveBackup(WidgetRef ref) async {
       ref.read(billsProvider.future),
     ).wait;
   } catch (_) {
-    return t(
-      'Your bills could not be read, so no backup was saved.',
-      'Hindi mabasa ang mga bill mo, kaya walang na-save na backup.',
-    );
+    return 'Your bills could not be read, so no backup was saved.';
   }
-  if (accounts.isEmpty) {
-    return t('There is nothing to back up yet.', 'Wala pang maba-backup.');
-  }
+  if (accounts.isEmpty) return 'There is nothing to back up yet.';
   final day = now.toIso8601String().substring(0, 10);
   try {
     final saved = await files.save(
@@ -48,18 +42,12 @@ Future<String?> saveBackup(WidgetRef ref) async {
     );
     if (!saved) return null;
   } on BackupTooLargeException {
-    return t(
-      'There are too many photos for one backup. Remove some '
-          'and try again.',
-      'Masyadong marami ang litrato para sa isang backup. Magbawas at subukan ulit.',
-    );
+    return 'There are too many photos for one backup. Remove some '
+        'and try again.';
   } catch (error) {
     debugPrint('Could not save the backup: $error');
-    return t(
-      'The backup could not be saved. Try another place.',
-      'Hindi na-save ang backup. Subukan sa ibang lugar.',
-    );
+    return 'The backup could not be saved. Try another place.';
   }
   await status.saved(now);
-  return t('Backup saved', 'Na-save ang backup');
+  return 'Backup saved';
 }

@@ -50,7 +50,6 @@ the next one.
   the menu beside an account and tap **Edit**.
 - **Widget.** Put what you owe and what is due next on your phone's home screen.
   Hold an empty spot there, tap **Widgets**, and look for SIGA Companion.
-- **Filipino.** Switch in **Settings → Language / Wika**.
 - **Share a bill.** Send a bill as a picture, for example to a tenant. Your account
   number is left out unless you turn it on.
 
@@ -128,10 +127,8 @@ flutter analyze && flutter test
 |---|---|
 | `lib/features/` | The screens: accounts, bills, scanning, receipts, payment, usage, year, sharing, reminders, backup, settings |
 | `lib/data/` | Bills and accounts, and how they are saved on the phone |
-| `lib/core/` | Theme, logo, languages, date and peso formats, shared widgets |
+| `lib/core/` | Theme, logo, date and peso formats, shared widgets |
 | `lib/providers.dart` | App state, and totals such as what is owed |
-
-Every text is written in both languages, side by side: `t('Add bill', 'Magdagdag ng bill')`.
 
 The app and notification icons are drawn in code. After changing `lib/core/widgets/app_logo.dart`,
 run `flutter test tool/generate_icons.dart` to remake them.

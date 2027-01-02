@@ -5,13 +5,12 @@ release notes on GitHub. Keep each point on one line, because GitHub shows every
 
 ## 1.3.0
 
-Less typing, receipts beside your bills, and the app in Filipino.
+Receipts beside your bills, and what you owe on your home screen.
 
 - Scan a paper bill: take a photo and the app fills in the month, amount, due date and kWh it can read. Check them before you save.
 - Keep a photo of the receipt with a paid bill.
 - Give each account its own icon, or a photo of the house.
 - New home screen widget with what you owe and what is due next.
-- Use the app in Filipino. Choose it in Settings.
 - Share a bill as a picture, for example with a tenant. Your account number is left out unless you turn it on.
 - Year overview on Home adds up all your accounts, and shows each one's part of the total.
 - Home reminds you to save a backup if you have none, or an old one. Backups now include your photos.

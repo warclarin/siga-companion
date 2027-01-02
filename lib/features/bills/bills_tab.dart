@@ -2,7 +2,6 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
-import '../../core/language.dart';
 import '../../core/format.dart';
 import '../../core/theme.dart';
 import '../../core/widgets/actions.dart';
@@ -54,17 +53,12 @@ class _BillsTabState extends ConsumerState<BillsTab> {
     HapticFeedback.lightImpact();
     _messages.currentState?.showSnackBar(
       SnackBar(
-        content: Text(
-          t(
-            '${bill.periodLabel} marked as paid',
-            'Minarkahang bayad ang ${bill.periodLabel}',
-          ),
-        ),
+        content: Text('${bill.periodLabel} marked as paid'),
         duration: const Duration(seconds: 6),
         // With a screen reader it takes longer to get to the button.
         persist: MediaQuery.accessibleNavigationOf(context),
         action: SnackBarAction(
-          label: t('Undo', 'I-undo'),
+          label: 'Undo',
           onPressed: () => _setPaid(bill, false),
         ),
       ),
@@ -74,11 +68,8 @@ class _BillsTabState extends ConsumerState<BillsTab> {
   Future<void> _delete(Bill bill) async {
     final confirmed = await confirmRemoval(
       context,
-      title: t(
-        'Delete the ${bill.periodLabel} bill?',
-        'Burahin ang bill ng ${bill.periodLabel}?',
-      ),
-      message: t('This cannot be undone.', 'Hindi na ito maibabalik.'),
+      title: 'Delete the ${bill.periodLabel} bill?',
+      message: 'This cannot be undone.',
     );
     if (!confirmed || !mounted) return;
     _messages.currentState?.clearSnackBars();
@@ -134,21 +125,16 @@ class _BillsTabState extends ConsumerState<BillsTab> {
         body: AsyncView(
           value: bills,
           onRetry: () => ref.invalidate(billsProvider),
-          errorMessage: t(
-            'Could not load the bills.',
-            'Hindi ma-load ang mga bill.',
-          ),
+          errorMessage: 'Could not load the bills.',
           builder: (bills) => bills.isEmpty
-              ? Center(
+              ? const Center(
                   child: SingleChildScrollView(
                     child: EmptyState(
                       icon: Icons.receipt_long_outlined,
-                      title: t('No bills yet', 'Wala pang bill'),
-                      message: t(
-                        'Add your first bill to keep track of what is due '
-                            'and what you have paid.',
-                        'Idagdag ang una mong bill para masubaybayan ang babayaran at ang nabayaran mo na.',
-                      ),
+                      title: 'No bills yet',
+                      message:
+                          'Add your first bill to keep track of what is due '
+                          'and what you have paid.',
                     ),
                   ),
                 )
@@ -159,7 +145,7 @@ class _BillsTabState extends ConsumerState<BillsTab> {
             style: somethingToPay ? quietButtonStyle(context) : null,
             onPressed: add,
             icon: const Icon(Icons.add),
-            label: Text(t('Add bill', 'Magdagdag ng bill')),
+            label: const Text('Add bill'),
           ),
         ),
       ),
@@ -224,10 +210,8 @@ class _BillList extends StatelessWidget {
                 ? WithTrend(bills: bills, child: const AllPaidUp())
                 : _UnpaidHero(bills: bills, unpaid: unpaid, today: today),
           ),
-          _section(t('Unpaid bills', 'Mga hindi pa bayad'), [
-            if (unpaid.isNotEmpty) (null, unpaid),
-          ]),
-          _section(t('Paid bills', 'Mga bayad na'), [
+          _section('Unpaid bills', [if (unpaid.isNotEmpty) (null, unpaid)]),
+          _section('Paid bills', [
             for (final year in years)
               (
                 // One year needs no heading: each bill names its own.
@@ -310,12 +294,8 @@ class _UnpaidHero extends StatelessWidget {
     final dates = [for (final bill in unpaid) ?bill.dueDate]..sort();
     if (dates.isEmpty) return null;
     final date = dates.first;
-    final isToday = DateUtils.isSameDay(date, today);
-    final when = isToday ? t('today', 'ngayon') : formatDate(date);
-    final what = unpaid.length == 1
-        ? t('Due', 'Due')
-        : t('Next due', 'Susunod na due');
-    return t('$what $when', isToday ? '$what $when' : '$what sa $when');
+    return '${unpaid.length == 1 ? 'Due' : 'Next due'} '
+        '${DateUtils.isSameDay(date, today) ? 'today' : formatDate(date)}';
   }
 
   @override
@@ -332,10 +312,7 @@ class _UnpaidHero extends StatelessWidget {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Text(
-                t('Total unpaid', 'Kabuuang babayaran'),
-                style: text.bodySmall,
-              ),
+              Text('Total unpaid', style: text.bodySmall),
               CountingAmount(total),
             ],
           ),

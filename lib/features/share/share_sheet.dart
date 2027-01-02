@@ -5,7 +5,6 @@ import 'package:flutter/rendering.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
-import '../../core/language.dart';
 import '../../core/theme.dart';
 import '../../core/widgets/surfaces.dart';
 import '../../data/models/bill.dart';
@@ -90,12 +89,9 @@ class _ShareSheetState extends ConsumerState<_ShareSheet> {
     child: Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        SectionHeader(
-          t('Share this bill', 'Ibahagi ang bill na ito'),
-          subtitle: t(
-            'This picture is what will be sent.',
-            'Ang larawang ito ang ipapadala.',
-          ),
+        const SectionHeader(
+          'Share this bill',
+          subtitle: 'This picture is what will be sent.',
         ),
         Center(
           child: DecoratedBox(
@@ -123,25 +119,20 @@ class _ShareSheetState extends ConsumerState<_ShareSheet> {
         if (widget.account.accountNumber.isNotEmpty)
           SwitchListTile(
             contentPadding: EdgeInsets.zero,
-            title: Text(t('Show account number', 'Ipakita ang account number')),
+            title: const Text('Show account number'),
             value: _showAccountNumber,
             onChanged: _busy
                 ? null
                 : (show) => setState(() => _showAccountNumber = show),
           ),
         if (_failed) ...[
-          ErrorMessage(
-            t(
-              'The picture could not be shared.',
-              'Hindi naibahagi ang larawan.',
-            ),
-          ),
+          const ErrorMessage('The picture could not be shared.'),
           const SizedBox(height: Gap.sm),
         ],
         const SizedBox(height: Gap.sm),
         FilledButton(
           onPressed: _busy ? null : _share,
-          child: Text(t('Share', 'Ibahagi')),
+          child: const Text('Share'),
         ),
       ],
     ),

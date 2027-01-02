@@ -1,13 +1,11 @@
 import 'package:material_ui/material_ui.dart';
 
-import '../language.dart';
-
 /// Asks before something is deleted. True only if the user chose [action].
 Future<bool> confirmRemoval(
   BuildContext context, {
   required String title,
   required String message,
-  String? action,
+  String action = 'Delete',
 }) async {
   final confirmed = await showDialog<bool>(
     context: context,
@@ -18,12 +16,12 @@ Future<bool> confirmRemoval(
       actions: [
         TextButton(
           onPressed: () => Navigator.pop(context, false),
-          child: Text(t('Cancel', 'Kanselahin')),
+          child: const Text('Cancel'),
         ),
         FilledButton(
           style: FilledButton.styleFrom(minimumSize: const Size(64, 48)),
           onPressed: () => Navigator.pop(context, true),
-          child: Text(action ?? t('Delete', 'Burahin')),
+          child: Text(action),
         ),
       ],
     ),
@@ -42,11 +40,7 @@ Future<bool> saveOrWarn(
     return true;
   } catch (_) {
     messenger.showSnackBar(
-      SnackBar(
-        content: Text(
-          t('The change could not be saved.', 'Hindi na-save ang binago.'),
-        ),
-      ),
+      const SnackBar(content: Text('The change could not be saved.')),
     );
     return false;
   }

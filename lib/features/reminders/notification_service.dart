@@ -2,7 +2,6 @@ import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:timezone/timezone.dart' show TZDateTime, UTC;
 
-import '../../core/language.dart';
 import '../../core/theme.dart' show brandOrange;
 import '../../data/reminders.dart';
 
@@ -76,11 +75,8 @@ class PhoneNotifications implements NotificationService {
         notificationDetails: NotificationDetails(
           android: AndroidNotificationDetails(
             'bill_reminders',
-            t('Bill reminders', 'Mga paalala sa bill'),
-            channelDescription: t(
-              'Due dates, reading days and missing bills',
-              'Mga due date, araw ng pagbasa ng metro at kulang na bill',
-            ),
+            'Bill reminders',
+            channelDescription: 'Due dates, reading days and missing bills',
             category: AndroidNotificationCategory.reminder,
             color: brandOrange,
             styleInformation: BigTextStyleInformation(reminder.body),
