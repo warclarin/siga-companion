@@ -8,11 +8,14 @@ import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:siga_companion/app.dart';
 import 'package:siga_companion/core/theme.dart';
+import 'package:siga_companion/data/backup_status.dart';
 import 'package:siga_companion/data/models/bill.dart';
 import 'package:siga_companion/data/models/saved_account.dart';
 import 'package:siga_companion/data/receipt_store.dart';
 import 'package:siga_companion/data/reminders.dart';
 import 'package:siga_companion/features/receipts/photo_picker.dart';
+import 'package:siga_companion/data/widget_pages.dart';
+import 'package:siga_companion/features/home_widget/home_widget.dart';
 import 'package:siga_companion/features/reminders/notification_service.dart';
 import 'package:siga_companion/providers.dart';
 
@@ -154,6 +157,18 @@ class FakeReceipts implements ReceiptStore {
       photos.removeWhere((name, _) => !names.contains(name));
 }
 
+/// A home screen that remembers what its widget was last told to show.
+class FakeHomeWidget implements HomeWidget {
+  List<WidgetPage> pages = [];
+  bool fails = false;
+
+  @override
+  Future<void> show(List<WidgetPage> pages) async {
+    if (fails) throw Exception('No widget here.');
+    this.pages = pages;
+  }
+}
+
 /// Shows the whole app, or only [screen] if given, on the given saved data.
 /// [rawBills] replaces the stored bills, for testing damaged data.
 Future<void> pumpApp(
@@ -166,7 +181,9 @@ Future<void> pumpApp(
   DateTime Function()? clock,
   FakeNotifications? notifications,
   FakeReceipts? receipts,
+  FakeHomeWidget? homeWidget,
   ReminderSettings reminders = const ReminderSettings(answered: true),
+  BackupStatus backup = const BackupStatus(),
   List<Override> overrides = const [],
 }) async {
   String encode(List<Map<String, dynamic>> items) =>
@@ -175,6 +192,7 @@ Future<void> pumpApp(
     'saved_accounts': encode([for (final a in accounts) a.toJson()]),
     'saved_bills': rawBills ?? encode([for (final b in bills) b.toJson()]),
     'reminder_settings': jsonEncode(reminders.toJson()),
+    'backup_status': jsonEncode(backup.toJson()),
   });
   // Drops the state of an app shown before in the same test.
   await tester.pumpWidget(const SizedBox());
@@ -187,6 +205,7 @@ Future<void> pumpApp(
           notifications ?? FakeNotifications(),
         ),
         receiptStoreProvider.overrideWithValue(receipts ?? FakeReceipts()),
+        homeWidgetProvider.overrideWithValue(homeWidget ?? FakeHomeWidget()),
         ...overrides,
       ],
       child: screen == null

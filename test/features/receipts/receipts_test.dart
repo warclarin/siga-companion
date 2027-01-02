@@ -244,7 +244,10 @@ void main() {
     expect(find.textContaining('no longer on your phone'), findsOneWidget);
     await leave(tester);
     await tap(tester, 'Nov 2026');
-    expect(find.bySemanticsLabel(RegExp('The photo is missing')), findsOneWidget);
+    expect(
+      find.bySemanticsLabel(RegExp('The photo is missing')),
+      findsOneWidget,
+    );
 
     receipts.photos['old.jpg'] = Uint8List.fromList([1, 2, 3]);
     await pump(tester, _withPhoto);

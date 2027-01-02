@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Shown for a moment, until BillsWidget.kt fills in the real one. -->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    style="@style/WidgetPanel">
+
+    <TextView
+        style="@style/WidgetHeadline"
+        android:text="@string/widget_open_app" />
+</LinearLayout>

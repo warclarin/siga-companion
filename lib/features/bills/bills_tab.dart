@@ -12,6 +12,7 @@ import '../../data/models/saved_account.dart';
 import '../../providers.dart';
 import '../payment/payment_sheet.dart';
 import '../receipts/receipt_screen.dart';
+import '../share/share_sheet.dart';
 import 'bill_form.dart';
 import 'bill_row.dart';
 import 'overdue_pill.dart';
@@ -93,12 +94,10 @@ class _BillsTabState extends ConsumerState<BillsTab> {
     final bills = ref.watch(billsForAccountProvider(widget.accountId));
     final today = ref.watch(todayProvider);
     final accounts = ref.watch(accountsProvider).value ?? <SavedAccount>[];
-    final accountNumber =
-        [
-          for (final account in accounts)
-            if (account.id == widget.accountId) account.accountNumber,
-        ].firstOrNull ??
-        '';
+    final account = [
+      for (final account in accounts)
+        if (account.id == widget.accountId) account,
+    ].firstOrNull;
     BillRow billRow(Bill bill) => BillRow(
       bill: bill,
       overdue: isOverdue(bill, today),
@@ -107,11 +106,14 @@ class _BillsTabState extends ConsumerState<BillsTab> {
         context,
         bill: bill,
         overdue: isOverdue(bill, today),
-        accountNumber: accountNumber,
+        accountNumber: account?.accountNumber ?? '',
         onMarkPaid: () => _setPaid(bill, true),
       ),
       onSetPaid: (paid) => _setPaid(bill, paid),
       onDelete: () => _delete(bill),
+      onShare: account == null
+          ? null
+          : () => showShareSheet(context, bill: bill, account: account),
       // Asked right after paying, while the receipt is at hand.
       onAddReference: bill.paid && bill.id == _moved && bill.reference.isEmpty
           ? () => _addReference(bill)

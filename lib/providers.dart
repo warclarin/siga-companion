@@ -7,6 +7,8 @@ import 'package:material_ui/material_ui.dart' show ThemeMode;
 
 import 'data/accounts_store.dart';
 import 'data/backup.dart';
+import 'data/backup_status.dart';
+import 'data/backup_status_store.dart';
 import 'data/bills_store.dart';
 import 'data/models/bill.dart';
 import 'data/models/saved_account.dart';
@@ -14,8 +16,10 @@ import 'data/receipt_store.dart';
 import 'data/reminder_store.dart';
 import 'data/reminders.dart';
 import 'data/theme_store.dart';
+import 'data/widget_pages.dart';
 import 'features/backup/backup_files.dart';
 import 'features/receipts/photo_picker.dart';
+import 'features/home_widget/home_widget.dart';
 import 'features/reminders/notification_service.dart';
 
 /// Overridden in tests to fix the current time.
@@ -167,6 +171,30 @@ class _Scheduler {
       }
     }
     _busy = false;
+  }
+}
+
+/// Hands the home screen widget new texts whenever accounts or bills change, and
+/// when the app starts. The app keeps this running.
+final homeWidgetUpdateProvider = Provider<void>((ref) {
+  final accounts = ref.watch(accountsProvider);
+  final bills = ref.watch(billsProvider);
+  final pages = switch ((accounts, bills)) {
+    (AsyncError(), _) || (_, AsyncError()) => unreadablePages,
+    (AsyncData(value: final accounts), AsyncData(value: final bills)) =>
+      widgetPages(accounts, bills),
+    // The widget keeps what it has while something is loading.
+    _ => null,
+  };
+  if (pages != null) _showOnWidget(ref.watch(homeWidgetProvider), pages);
+});
+
+Future<void> _showOnWidget(HomeWidget widget, List<WidgetPage> pages) async {
+  try {
+    await widget.show(pages);
+  } catch (error) {
+    // Bills matter more than the widget. The next change tries again.
+    debugPrint('The widget could not be updated: $error');
   }
 }
 
@@ -336,6 +364,54 @@ Future<void> deleteUnusedReceipts(ProviderContainer container) async {
   }
 }
 
+final backupStatusProvider =
+    AsyncNotifierProvider<BackupStatusNotifier, BackupStatus>(
+      BackupStatusNotifier.new,
+    );
+
+class BackupStatusNotifier extends AsyncNotifier<BackupStatus> {
+  final _store = BackupStatusStore();
+
+  @override
+  Future<BackupStatus> build() => _store.load();
+
+  /// Call only once the file is there.
+  Future<void> saved(DateTime at) =>
+      _remember((status) => status.copyWith(lastBackup: at));
+
+  /// The user has that file, but may have saved a later one.
+  Future<void> restored(DateTime savedAt) => _remember(
+    (status) => status.lastBackup?.isAfter(savedAt) ?? false
+        ? status
+        : status.copyWith(lastBackup: savedAt),
+  );
+
+  /// Hides the suggestion on the home screen for a while.
+  Future<void> hide() {
+    final today = ref.read(todayProvider);
+    return _change((status) => status.copyWith(hiddenOn: today));
+  }
+
+  /// The backup itself went well, so a failure here is not worth a warning.
+  Future<void> _remember(
+    BackupStatus Function(BackupStatus current) change,
+  ) async {
+    try {
+      await _change(change);
+    } catch (error) {
+      debugPrint('Could not remember the backup: $error');
+    }
+  }
+
+  Future<void> _change(
+    BackupStatus Function(BackupStatus current) change,
+  ) async {
+    final status = change(await future);
+    await _store.save(status);
+    state = AsyncData(status);
+  }
+}
+
 /// Puts [backup] in place of every account, bill and photo. If that fails
 /// halfway, the bills from before are put back. Their photos are only deleted
 /// at the end.
@@ -343,6 +419,7 @@ Future<void> restoreBackup(WidgetRef ref, Backup backup) async {
   final accounts = ref.read(accountsProvider.notifier);
   final bills = ref.read(billsProvider.notifier);
   final receipts = ref.read(receiptStoreProvider);
+  final status = ref.read(backupStatusProvider.notifier);
   List<Bill>? before;
   try {
     before = await ref.read(billsProvider.future);
@@ -388,6 +465,7 @@ Future<void> restoreBackup(WidgetRef ref, Backup backup) async {
   } catch (error) {
     debugPrint('Could not delete the old receipts: $error');
   }
+  await status.restored(backup.savedAt);
 }
 
 // The providers below pass on loading and errors, so a screen never shows

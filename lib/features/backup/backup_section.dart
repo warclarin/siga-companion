@@ -6,10 +6,8 @@ import '../../core/theme.dart';
 import '../../core/widgets/actions.dart';
 import '../../core/widgets/surfaces.dart';
 import '../../data/backup.dart';
-import '../../data/models/bill.dart';
-import '../../data/models/saved_account.dart';
 import '../../providers.dart';
-import 'backup_files.dart';
+import 'save_backup.dart';
 
 /// Saves every account and bill to a file, and brings them back from one.
 class BackupSection extends ConsumerStatefulWidget {
@@ -30,42 +28,6 @@ class _BackupSectionState extends ConsumerState<BackupSection> {
     if (mounted) setState(() => _busy = false);
     if (message == null) return;
     messenger.showSnackBar(SnackBar(content: Text(message)));
-  }
-
-  Future<String?> _save() async {
-    final List<SavedAccount> accounts;
-    final List<Bill> bills;
-    try {
-      accounts = await ref.read(accountsProvider.future);
-      bills = await ref.read(billsProvider.future);
-    } catch (_) {
-      return 'Your bills could not be read, so no backup was saved.';
-    }
-    if (accounts.isEmpty) return 'There is nothing to back up yet.';
-    final now = ref.read(clockProvider)();
-    final day = now.toIso8601String().substring(0, 10);
-    try {
-      final saved = await ref
-          .read(backupFilesProvider)
-          .save(
-            'siga-companion-$day.json',
-            Backup(
-              accounts: accounts,
-              bills: bills,
-              savedAt: now,
-              photos: await ref
-                  .read(receiptStoreProvider)
-                  .readAll(receiptsOf(bills)),
-            ).encode(),
-          );
-      return saved ? 'Backup saved' : null;
-    } on BackupTooLargeException {
-      return 'There are too many receipt photos for one backup. Remove some '
-          'and try again.';
-    } catch (error) {
-      debugPrint('Could not save the backup: $error');
-      return 'The backup could not be saved. Try another place.';
-    }
   }
 
   Future<String?> _restore() async {
@@ -140,9 +102,9 @@ class _BackupSectionState extends ConsumerState<BackupSection> {
             ListTile(
               leading: const Icon(Icons.save_alt),
               title: const Text('Save a backup'),
-              subtitle: const Text('You choose where to keep it'),
+              subtitle: const _LastBackup(),
               enabled: !_busy,
-              onTap: () => _run(_save),
+              onTap: () => _run(() => saveBackup(ref)),
             ),
             ListTile(
               leading: const Icon(Icons.settings_backup_restore),
@@ -154,6 +116,23 @@ class _BackupSectionState extends ConsumerState<BackupSection> {
           ],
         ),
       ),
+    ],
+  );
+}
+
+class _LastBackup extends ConsumerWidget {
+  const _LastBackup();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) => Column(
+    crossAxisAlignment: CrossAxisAlignment.start,
+    children: [
+      const Text('You choose where to keep it'),
+      if (ref.watch(backupStatusProvider).value case final status?)
+        Text(switch (status.lastBackup) {
+          final date? => 'Last backup: ${formatDate(date)}',
+          null => 'No backup saved yet',
+        }),
     ],
   );
 }

@@ -1,0 +1,35 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The texts here are the example in the widget picker. BillsWidget.kt replaces
+     all of them. The headline takes the height that is left, and shrinks to fit
+     from Android 8 on. -->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools"
+    android:id="@+id/widget_root"
+    style="@style/WidgetPanel">
+
+    <TextView
+        android:id="@+id/widget_label"
+        style="@style/WidgetLine"
+        android:text="@string/widget_example_label" />
+
+    <TextView
+        android:id="@+id/widget_headline"
+        style="@style/WidgetHeadline"
+        android:autoSizeMaxTextSize="32sp"
+        android:autoSizeMinTextSize="12sp"
+        android:autoSizeStepGranularity="1sp"
+        android:autoSizeTextType="uniform"
+        android:text="@string/widget_example_amount"
+        tools:targetApi="26" />
+
+    <TextView
+        android:id="@+id/widget_overdue"
+        style="@style/WidgetLine"
+        android:text="@string/widget_example_overdue"
+        android:textStyle="bold" />
+
+    <TextView
+        android:id="@+id/widget_detail"
+        style="@style/WidgetLine"
+        android:text="@string/widget_example_due" />
+</LinearLayout>

@@ -5,6 +5,8 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:siga_companion/data/accounts_store.dart';
 import 'package:siga_companion/data/backup.dart';
+import 'package:siga_companion/data/backup_status.dart';
+import 'package:siga_companion/data/backup_status_store.dart';
 import 'package:siga_companion/data/models/bill.dart';
 import 'package:siga_companion/data/models/saved_account.dart';
 import 'package:siga_companion/features/backup/backup_files.dart';
@@ -13,33 +15,7 @@ import 'package:siga_companion/providers.dart';
 
 import '../../helpers.dart';
 import '../bills/saved_bills.dart';
-
-/// A phone whose user picks the file [text].
-class _FakeFiles implements BackupFiles {
-  _FakeFiles([this.text]);
-
-  String? text;
-  String? name;
-  bool cancelled = false;
-  bool fails = false;
-  bool tooLarge = false;
-
-  @override
-  Future<bool> save(String name, String text) async {
-    if (fails) throw PlatformException(code: 'failed');
-    if (tooLarge) throw const BackupTooLargeException();
-    if (cancelled) return false;
-    this.name = name;
-    this.text = text;
-    return true;
-  }
-
-  @override
-  Future<String?> open() async {
-    if (fails) throw PlatformException(code: 'failed');
-    return cancelled ? null : text;
-  }
-}
+import 'fake_files.dart';
 
 class _FullAccountsStore extends AccountsStore {
   @override
@@ -60,12 +36,13 @@ final _backup = Backup(
 
 Future<void> _pump(
   WidgetTester tester,
-  _FakeFiles files, {
+  FakeFiles files, {
   List<SavedAccount> accounts = const [home],
   List<Bill>? bills,
   String? rawBills,
   bool full = false,
   FakeReceipts? receipts,
+  BackupStatus status = const BackupStatus(),
 }) => pumpApp(
   tester,
   accounts: accounts,
@@ -73,6 +50,7 @@ Future<void> _pump(
   rawBills: rawBills,
   receipts: receipts,
   screen: const SettingsScreen(),
+  backup: status,
   overrides: [
     backupFilesProvider.overrideWithValue(files),
     if (full) accountsStoreProvider.overrideWithValue(_FullAccountsStore()),
@@ -100,7 +78,7 @@ Future<List<String>> _savedIds() async => [
 
 void main() {
   testWidgets('saves every account and bill under the date', (tester) async {
-    final files = _FakeFiles();
+    final files = FakeFiles();
     await _pump(tester, files);
     await _tap(tester, 'Save a backup');
     expect(files.name, 'siga-companion-2026-12-25.json');
@@ -111,7 +89,7 @@ void main() {
   });
 
   testWidgets('says nothing was saved unless it was', (tester) async {
-    final files = _FakeFiles()..cancelled = true;
+    final files = FakeFiles()..cancelled = true;
     await _pump(tester, files);
     await _tap(tester, 'Save a backup');
     expect(find.byType(SnackBar), findsNothing);
@@ -125,7 +103,7 @@ void main() {
   });
 
   testWidgets('does not save an empty or unreadable list', (tester) async {
-    final files = _FakeFiles();
+    final files = FakeFiles();
     await _pump(tester, files, accounts: const [], bills: const []);
     await _tap(tester, 'Save a backup');
     expect(find.text('There is nothing to back up yet.'), findsOneWidget);
@@ -136,10 +114,65 @@ void main() {
     expect(files.text, isNull);
   });
 
+  group('the last backup', () {
+    const none = 'No backup saved yet';
+
+    testWidgets('is the day one was saved', (tester) async {
+      final files = FakeFiles()..cancelled = true;
+      await _pump(tester, files);
+      await _tap(tester, 'Save a backup');
+      expect(find.text(none), findsOneWidget);
+
+      files
+        ..cancelled = false
+        ..fails = true;
+      await _tap(tester, 'Save a backup');
+      expect(find.text(none), findsOneWidget);
+      expect((await BackupStatusStore().load()).lastBackup, isNull);
+
+      files.fails = false;
+      await _tap(tester, 'Save a backup');
+      expect(find.text('Last backup: Dec 25, 2026'), findsOneWidget);
+      expect(find.text(none), findsNothing);
+      expect((await BackupStatusStore().load()).lastBackup, testNow);
+    });
+
+    testWidgets('can be the one that was restored', (tester) async {
+      await _pump(tester, FakeFiles(_backup));
+      await _tap(tester, 'Restore a backup');
+      await _tap(tester, 'Cancel');
+      expect(find.text(none), findsOneWidget);
+
+      await _tap(tester, 'Restore a backup');
+      await _tap(tester, 'Restore');
+      expect(find.text('Last backup: Dec 20, 2026'), findsOneWidget);
+    });
+
+    testWidgets('stays the later one when an older one is restored', (
+      tester,
+    ) async {
+      await _pump(
+        tester,
+        FakeFiles(_backup),
+        status: BackupStatus(lastBackup: DateTime(2026, 12, 22)),
+      );
+      await _tap(tester, 'Restore a backup');
+      await _tap(tester, 'Restore');
+      expect(find.text('Last backup: Dec 22, 2026'), findsOneWidget);
+    });
+
+    testWidgets('does not count a restore that failed', (tester) async {
+      await _pump(tester, FakeFiles(_backup), full: true);
+      await _tap(tester, 'Restore a backup');
+      await _tap(tester, 'Restore');
+      expect(find.text(none), findsOneWidget);
+    });
+  });
+
   testWidgets('restoring says what it replaces, and can be cancelled', (
     tester,
   ) async {
-    await _pump(tester, _FakeFiles(_backup));
+    await _pump(tester, FakeFiles(_backup));
     await _tap(tester, 'Restore a backup');
     expect(
       find.text(
@@ -163,7 +196,7 @@ void main() {
       tester,
       accounts: const [home],
       bills: [_old],
-      overrides: [backupFilesProvider.overrideWithValue(_FakeFiles(_backup))],
+      overrides: [backupFilesProvider.overrideWithValue(FakeFiles(_backup))],
     );
     await tester.tap(find.byTooltip('Settings'));
     await tester.pumpAndSettle();
@@ -179,7 +212,7 @@ void main() {
   testWidgets('an empty app has nothing to lose', (tester) async {
     await _pump(
       tester,
-      _FakeFiles(_backup),
+      FakeFiles(_backup),
       accounts: const [],
       bills: const [],
     );
@@ -190,7 +223,7 @@ void main() {
   });
 
   testWidgets('a backup can replace damaged bills', (tester) async {
-    await _pump(tester, _FakeFiles(_backup), rawBills: 'damaged');
+    await _pump(tester, FakeFiles(_backup), rawBills: 'damaged');
     await _tap(tester, 'Restore a backup');
     expect(find.textContaining('could not be read'), findsOneWidget);
     await _tap(tester, 'Restore');
@@ -201,7 +234,7 @@ void main() {
   testWidgets('a wrong, newer or unreadable file changes nothing', (
     tester,
   ) async {
-    final files = _FakeFiles('a photo');
+    final files = FakeFiles('a photo');
     await _pump(tester, files);
     await _tap(tester, 'Restore a backup');
     expect(find.textContaining('not a backup'), findsOneWidget);
@@ -220,7 +253,7 @@ void main() {
   testWidgets('when it fails halfway, the old bills are put back', (
     tester,
   ) async {
-    await _pump(tester, _FakeFiles(_backup), full: true);
+    await _pump(tester, FakeFiles(_backup), full: true);
     await _tap(tester, 'Restore a backup');
     await _tap(tester, 'Restore');
     expect(find.text('The backup could not be restored.'), findsOneWidget);
@@ -260,14 +293,14 @@ void main() {
     }
 
     testWidgets('are saved with the bills', (tester) async {
-      final files = _FakeFiles();
+      final files = FakeFiles();
       await _pump(tester, files, bills: [paid], receipts: receipts);
       await _tap(tester, 'Save a backup');
       expect(Backup.decode(files.text!).photos, {'old.jpg': Uint8List(1)});
     });
 
     testWidgets('too many for one file is said plainly', (tester) async {
-      final files = _FakeFiles()..tooLarge = true;
+      final files = FakeFiles()..tooLarge = true;
       await _pump(tester, files, bills: [paid], receipts: receipts);
       await _tap(tester, 'Save a backup');
       expect(find.textContaining('too many receipt photos'), findsOneWidget);
@@ -278,7 +311,7 @@ void main() {
     ) async {
       await _pump(
         tester,
-        _FakeFiles(withPhoto),
+        FakeFiles(withPhoto),
         bills: [paid],
         receipts: receipts,
       );
@@ -292,7 +325,7 @@ void main() {
     testWidgets('a full phone keeps everything as it was', (tester) async {
       await _pump(
         tester,
-        _FakeFiles(withPhoto),
+        FakeFiles(withPhoto),
         bills: [paid],
         receipts: receipts..full = true,
       );
@@ -307,7 +340,7 @@ void main() {
     ) async {
       await _pump(
         tester,
-        _FakeFiles(withPhoto),
+        FakeFiles(withPhoto),
         bills: [paid],
         receipts: receipts,
         full: true,

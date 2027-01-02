@@ -1,5 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:siga_companion/data/models/bill.dart';
+import 'package:siga_companion/data/models/saved_account.dart';
 import 'package:siga_companion/data/year_summary.dart';
 
 import '../helpers.dart';
@@ -120,6 +121,89 @@ void main() {
 
       expect(summary.comparison!.change.percent, -100);
       expect(summary.average, 0);
+    });
+  });
+
+  group('all accounts together', () {
+    const rental = SavedAccount(id: 'rental', nickname: 'Rental');
+    const farm = SavedAccount(id: 'farm', nickname: 'Farm');
+    const accounts = [farm, home, rental];
+    Bill of(String account, int year, int month, double amount) => bill(
+      '$account-$year-$month',
+      accountId: account,
+      period: DateTime(year, month),
+      amount: amount,
+    );
+
+    test('adds up each account, highest first', () {
+      final overview = YearOverview.of(accounts, [
+        of('home', 2026, 1, 100),
+        of('rental', 2026, 1, 200),
+        of('rental', 2026, 2, 100),
+        of('rental', 2025, 2, 5000),
+        of('deleted', 2026, 1, 9000),
+      ], 2026);
+
+      expect(overview.total, 400);
+      expect(overview.bills, 3);
+      expect(overview.accountsWithBills, 2);
+      expect(
+        [
+          for (final a in overview.accounts)
+            (a.account.id, a.bills, a.total, a.percent),
+        ],
+        [('rental', 2, 300, 75), ('home', 1, 100, 25), ('farm', 0, 0, 0)],
+      );
+    });
+
+    test('has no shares of zero', () {
+      final overview = YearOverview.of(accounts, [
+        of('rental', 2026, 1, 0),
+      ], 2026);
+
+      expect(overview.total, 0);
+      // A bill for nothing still comes before no bill.
+      expect(overview.accounts.first.account.id, 'rental');
+      expect(overview.accounts.map((a) => a.percent), everyElement(isNull));
+    });
+
+    test('compares only bills of the same account and month', () {
+      final overview = YearOverview.of(accounts, [
+        of('home', 2025, 1, 100),
+        of('home', 2026, 1, 150),
+        of('rental', 2025, 2, 200),
+        of('rental', 2026, 2, 210),
+        // Missing this year: not a saving.
+        of('home', 2025, 3, 5000),
+        // March is there, but for another account.
+        of('rental', 2026, 3, 70),
+        of('deleted', 2025, 1, 1000),
+        of('deleted', 2026, 1, 1),
+      ], 2026);
+
+      final comparison = overview.comparison!;
+      expect(comparison.bills, 2);
+      expect(comparison.change.before, 300);
+      expect(comparison.change.now, 360);
+      expect(comparison.change.percent, 20);
+    });
+
+    test('compares nothing when only other accounts share a month', () {
+      final overview = YearOverview.of(accounts, [
+        of('home', 2025, 1, 100),
+        of('rental', 2026, 1, 50),
+      ], 2026);
+
+      expect(overview.comparison, isNull);
+    });
+
+    test('has no percentage of a year that was zero', () {
+      final overview = YearOverview.of(accounts, [
+        of('home', 2025, 1, 0),
+        of('home', 2026, 1, 50),
+      ], 2026);
+
+      expect(overview.comparison!.change.percent, isNull);
     });
   });
 }
