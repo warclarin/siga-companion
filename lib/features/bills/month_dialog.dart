@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../../core/language.dart';
 import '../../core/format.dart';
 import '../../core/theme.dart';
 
@@ -75,13 +76,17 @@ class _MonthDialogState extends State<_MonthDialog> {
     return AlertDialog(
       scrollable: true,
       insetPadding: const EdgeInsets.all(Gap.md),
-      title: const Text('Billing month'),
+      title: Text(t('Billing month', 'Buwan ng bill')),
       content: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
           Row(
             children: [
-              _yearButton('Previous year', Icons.chevron_left, _year - 1),
+              _yearButton(
+                t('Previous year', 'Nakaraang taon'),
+                Icons.chevron_left,
+                _year - 1,
+              ),
               Expanded(
                 child: Semantics(
                   liveRegion: true,
@@ -91,7 +96,11 @@ class _MonthDialogState extends State<_MonthDialog> {
                   ),
                 ),
               ),
-              _yearButton('Next year', Icons.chevron_right, _year + 1),
+              _yearButton(
+                t('Next year', 'Susunod na taon'),
+                Icons.chevron_right,
+                _year + 1,
+              ),
             ],
           ),
           const SizedBox(height: Gap.sm),
@@ -111,7 +120,7 @@ class _MonthDialogState extends State<_MonthDialog> {
       actions: [
         TextButton(
           onPressed: () => Navigator.pop(context),
-          child: const Text('Cancel'),
+          child: Text(t('Cancel', 'Kanselahin')),
         ),
       ],
     );

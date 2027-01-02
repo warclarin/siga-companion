@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../language.dart';
 import '../theme.dart';
 
 /// Looks like a text field, but opens a picker.
@@ -43,7 +44,12 @@ class PickerField extends StatelessWidget {
           suffixIcon: value == null || onClear == null
               ? const Icon(Icons.calendar_today_outlined)
               : IconButton(
-                  tooltip: clearTooltip ?? 'Clear ${label.toLowerCase()}',
+                  tooltip:
+                      clearTooltip ??
+                      t(
+                        'Clear ${label.toLowerCase()}',
+                        'Alisin ang ${label.toLowerCase()}',
+                      ),
                   icon: const Icon(Icons.close),
                   onPressed: onClear,
                 ),

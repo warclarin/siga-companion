@@ -1,6 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../core/language.dart';
 import '../../core/format.dart';
 import '../../core/theme.dart';
 import '../../core/widgets/actions.dart';
@@ -42,13 +43,16 @@ class ReminderCards extends ConsumerWidget {
       final name = monthNames[month.month - 1];
       return _ActionCard(
         icon: Icons.receipt_long_outlined,
-        title: 'No $name bill yet for ${accountNames(without)}',
-        dismiss: 'Hide',
+        title: t(
+          'No $name bill yet for ${accountNames(without)}',
+          'Wala pang bill ng $name ang ${accountNames(without)}',
+        ),
+        dismiss: t('Hide', 'Itago'),
         onDismiss: () => saveOrWarn(
           context,
           () => notifier.change((s) => s.copyWith(hiddenMonth: month)),
         ),
-        action: 'Add $name bill',
+        action: t('Add $name bill', 'Idagdag ang bill ng $name'),
         onAction: () => onAddBill(without, month),
       );
     }
@@ -57,16 +61,21 @@ class ReminderCards extends ConsumerWidget {
     if (settings.answered || !canRemind) return _BackupCard(accounts);
     return _ActionCard(
       icon: Icons.notifications_outlined,
-      title: 'Get reminded about your bills',
-      message:
-          'Before a bill is due, on reading day, and when a month has no bill '
-          'yet.',
-      dismiss: 'Not now',
+      title: t(
+        'Get reminded about your bills',
+        'Magpaalala tungkol sa mga bill mo',
+      ),
+      message: t(
+        'Before a bill is due, on reading day, and when a month has no bill '
+            'yet.',
+        'Bago ang due date, sa araw ng pagbasa ng metro, at kapag wala pang bill ang isang buwan.',
+      ),
+      dismiss: t('Not now', 'Hindi muna'),
       onDismiss: () => saveOrWarn(
         context,
         () => notifier.change((s) => s.copyWith(answered: true)),
       ),
-      action: 'Turn on',
+      action: t('Turn on', 'I-on'),
       onAction: () => _turnOn(context, notifier),
     );
   }
@@ -94,8 +103,14 @@ class ReminderCards extends ConsumerWidget {
       SnackBar(
         content: Text(
           allowed
-              ? 'Reminders are on. You can change them in Settings.'
-              : 'Reminders are off. You can turn them on in Settings.',
+              ? t(
+                  'Reminders are on. You can change them in Settings.',
+                  'Naka-on ang mga paalala. Mababago mo ito sa Mga setting.',
+                )
+              : t(
+                  'Reminders are off. You can turn them on in Settings.',
+                  'Naka-off ang mga paalala. Maaari mo itong i-on sa Mga setting.',
+                ),
         ),
       ),
     );
@@ -142,15 +157,20 @@ class _BackupCardState extends ConsumerState<_BackupCard> {
     return _ActionCard(
       icon: Icons.save_alt,
       title: switch (status.lastBackup) {
-        final date? =>
+        final date? => t(
           'Your last backup is ${backupMonths(date, today)} months old',
-        null => 'Your bills have no backup',
+          '${backupMonths(date, today)} buwan na ang huling backup mo',
+        ),
+        null => t('Your bills have no backup', 'Walang backup ang mga bill mo'),
       },
-      message: 'Keep a copy in case you lose or change your phone.',
-      dismiss: 'Not now',
+      message: t(
+        'Keep a copy in case you lose or change your phone.',
+        'Magtabi ng kopya sakaling mawala o mapalitan ang phone mo.',
+      ),
+      dismiss: t('Not now', 'Hindi muna'),
       onDismiss: () =>
           saveOrWarn(context, ref.read(backupStatusProvider.notifier).hide),
-      action: 'Save a backup',
+      action: t('Save a backup', 'Mag-save ng backup'),
       onAction: _save,
     );
   }

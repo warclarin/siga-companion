@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../../core/language.dart';
 import '../../core/theme.dart';
 
 const nicknameMaxLength = 30;
@@ -27,8 +28,9 @@ enum AccountKind {
   );
 }
 
-String? validateNickname(String? value) =>
-    (value ?? '').trim().isEmpty ? 'Enter a nickname.' : null;
+String? validateNickname(String? value) => (value ?? '').trim().isEmpty
+    ? t('Enter a nickname.', 'Maglagay ng palayaw.')
+    : null;
 
 class NicknameField extends StatelessWidget {
   const NicknameField({
@@ -57,7 +59,10 @@ class NicknameField extends StatelessWidget {
     textCapitalization: TextCapitalization.words,
     textInputAction: TextInputAction.next,
     autovalidateMode: AutovalidateMode.onUserInteraction,
-    decoration: const InputDecoration(labelText: 'Nickname', errorMaxLines: 3),
+    decoration: InputDecoration(
+      labelText: t('Nickname', 'Palayaw'),
+      errorMaxLines: 3,
+    ),
     validator: validateNickname,
     onFieldSubmitted: (_) => onSubmitted(),
   );

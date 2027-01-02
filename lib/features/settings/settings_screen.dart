@@ -1,6 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../core/language.dart';
 import '../../core/theme.dart';
 import '../../core/widgets/actions.dart';
 import '../../core/widgets/surfaces.dart';
@@ -14,12 +15,12 @@ class SettingsScreen extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) => Scaffold(
-    appBar: AppBar(title: const Text('Settings')),
+    appBar: AppBar(title: Text(t('Settings', 'Mga setting'))),
     body: SafeArea(
       child: ListView(
         padding: const EdgeInsets.fromLTRB(Gap.md, Gap.sm, Gap.md, Gap.lg),
         children: [
-          const SectionHeader('Theme'),
+          SectionHeader(t('Theme', 'Tema')),
           AppCard(
             padding: EdgeInsets.zero,
             child: RadioGroup<ThemeMode>(
@@ -28,23 +29,42 @@ class SettingsScreen extends ConsumerWidget {
                 context,
                 () => ref.read(themeModeProvider.notifier).choose(mode!),
               ),
-              child: const Column(
+              child: Column(
                 children: [
                   RadioListTile(
                     value: ThemeMode.system,
-                    title: Text('Same as phone'),
+                    title: Text(t('Same as phone', 'Gaya ng sa phone')),
                     secondary: Icon(Icons.brightness_auto_outlined),
                   ),
                   RadioListTile(
                     value: ThemeMode.light,
-                    title: Text('Light'),
+                    title: Text(t('Light', 'Maliwanag')),
                     secondary: Icon(Icons.light_mode_outlined),
                   ),
                   RadioListTile(
                     value: ThemeMode.dark,
-                    title: Text('Dark'),
+                    title: Text(t('Dark', 'Madilim')),
                     secondary: Icon(Icons.dark_mode_outlined),
                   ),
+                ],
+              ),
+            ),
+          ),
+          const SizedBox(height: Gap.lg),
+          // In both languages, for whoever cannot read the one it is in.
+          const SectionHeader('Language / Wika'),
+          AppCard(
+            padding: EdgeInsets.zero,
+            child: RadioGroup<Language>(
+              groupValue: ref.watch(languageProvider),
+              onChanged: (language) => saveOrWarn(
+                context,
+                () => ref.read(languageProvider.notifier).choose(language!),
+              ),
+              child: Column(
+                children: [
+                  for (final language in Language.values)
+                    RadioListTile(value: language, title: Text(language.label)),
                 ],
               ),
             ),

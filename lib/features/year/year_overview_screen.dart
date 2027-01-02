@@ -1,6 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../core/language.dart';
 import '../../core/format.dart';
 import '../../core/theme.dart';
 import '../../core/widgets/async_view.dart';
@@ -15,15 +16,21 @@ class YearOverviewScreen extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) => Scaffold(
-    appBar: AppBar(title: const Text('Year overview')),
+    appBar: AppBar(title: Text(t('Year overview', 'Buod ng taon'))),
     body: AsyncView(
       value: ref.watch(accountsProvider),
       onRetry: () => ref.invalidate(accountsProvider),
-      errorMessage: 'Your saved accounts could not be loaded.',
+      errorMessage: t(
+        'Your saved accounts could not be loaded.',
+        'Hindi ma-load ang mga naka-save mong account.',
+      ),
       builder: (accounts) => AsyncView(
         value: ref.watch(billsProvider),
         onRetry: () => ref.invalidate(billsProvider),
-        errorMessage: 'Your saved bills could not be loaded.',
+        errorMessage: t(
+          'Your saved bills could not be loaded.',
+          'Hindi ma-load ang mga naka-save mong bill.',
+        ),
         builder: (bills) {
           final ids = {for (final account in accounts) account.id};
           return YearView(
@@ -48,14 +55,22 @@ class YearOverviewScreen extends ConsumerWidget {
         lastYear: overview.year - 1,
         change: change,
         note: bills == 1
-            ? 'Compares 1 bill with the same account and month in '
-                  '${overview.year - 1}.'
-            : 'Compares $bills bills with the same accounts and months in '
-                  '${overview.year - 1}.',
+            ? t(
+                'Compares 1 bill with the same account and month in '
+                    '${overview.year - 1}.',
+                'Inihahambing ang 1 bill sa parehong account at buwan noong ${overview.year - 1}.',
+              )
+            : t(
+                'Compares $bills bills with the same accounts and months in '
+                    '${overview.year - 1}.',
+                'Inihahambing ang $bills bill sa parehong mga account at buwan noong ${overview.year - 1}.',
+              ),
       ),
     ],
     const SizedBox(height: Gap.xl),
-    SectionHeader('Accounts in ${overview.year}'),
+    SectionHeader(
+      t('Accounts in ${overview.year}', 'Mga account noong ${overview.year}'),
+    ),
     AppCard(
       padding: EdgeInsets.zero,
       child: Column(
@@ -83,16 +98,30 @@ class _Total extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text('Total for ${overview.year}', style: text.titleMedium),
+        Text(
+          t('Total for ${overview.year}', 'Kabuuan para sa ${overview.year}'),
+          style: text.titleMedium,
+        ),
         const SizedBox(height: Gap.sm),
         AmountText(formatPeso(overview.total)),
         const SizedBox(height: Gap.sm),
         Text(switch ((bills, accounts)) {
-          (1, _) => '1 bill from 1 account',
-          (_, 1) => '$bills bills from 1 account',
-          _ => '$bills bills from $accounts accounts',
+          (1, _) => t('1 bill from 1 account', '1 bill mula sa 1 account'),
+          (_, 1) => t(
+            '$bills bills from 1 account',
+            '$bills bill mula sa 1 account',
+          ),
+          _ => t(
+            '$bills bills from $accounts accounts',
+            '$bills bill mula sa $accounts account',
+          ),
         }, style: text.titleMedium),
-        const Text('Paid and unpaid bills together.'),
+        Text(
+          t(
+            'Paid and unpaid bills together.',
+            'Kasama ang bayad at hindi pa bayad.',
+          ),
+        ),
       ],
     );
   }
@@ -127,9 +156,9 @@ class _Account extends StatelessWidget {
             ),
             SpreadRow(
               Text(switch (bills) {
-                0 => 'No bills in $year',
+                0 => t('No bills in $year', 'Walang bill noong $year'),
                 1 => '1 bill',
-                _ => '$bills bills',
+                _ => t('$bills bills', '$bills bill'),
               }, style: text.bodySmall),
               bills == 0 || account.percent == null
                   ? const SizedBox.shrink()
@@ -143,5 +172,5 @@ class _Account extends StatelessWidget {
 }
 
 String _share(double percent) => percent > 0 && percent.round() == 0
-    ? 'Under 1% of the total'
-    : '${percent.round()}% of the total';
+    ? t('Under 1% of the total', 'Wala pang 1% ng kabuuan')
+    : t('${percent.round()}% of the total', '${percent.round()}% ng kabuuan');

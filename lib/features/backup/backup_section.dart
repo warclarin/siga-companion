@@ -1,6 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../core/language.dart';
 import '../../core/format.dart';
 import '../../core/theme.dart';
 import '../../core/widgets/actions.dart';
@@ -37,33 +38,47 @@ class _BackupSectionState extends ConsumerState<BackupSection> {
       if (text == null) return null;
       backup = Backup.decode(text);
     } on NewerBackupException {
-      return 'This backup is from a newer version of the app. Update the app '
-          'first.';
+      return t(
+        'This backup is from a newer version of the app. Update the app '
+            'first.',
+        'Mula sa mas bagong bersyon ng app ang backup na ito. I-update muna ang app.',
+      );
     } on FormatException {
-      return 'This file is not a backup, or it is damaged. Nothing was '
-          'changed.';
+      return t(
+        'This file is not a backup, or it is damaged. Nothing was '
+            'changed.',
+        'Hindi backup ang file na ito, o sira ito. Walang binago.',
+      );
     } catch (error) {
       debugPrint('Could not open the backup: $error');
-      return 'The file could not be opened. Nothing was changed.';
+      return t(
+        'The file could not be opened. Nothing was changed.',
+        'Hindi mabuksan ang file. Walang binago.',
+      );
     }
     final loss = await _loss();
     if (!mounted) return null;
     final confirmed = await confirmRemoval(
       context,
-      title: 'Restore this backup?',
-      message:
-          'It was saved on ${formatDate(backup.savedAt)} and has '
-          '${_count(backup.accounts.length, backup.bills.length)}.'
-          '${loss == null ? '' : ' $loss'}',
-      action: 'Restore',
+      title: t('Restore this backup?', 'I-restore ang backup na ito?'),
+      message: t(
+        'It was saved on ${formatDate(backup.savedAt)} and has '
+            '${_count(backup.accounts.length, backup.bills.length)}.'
+            '${loss == null ? '' : ' $loss'}',
+        'Na-save ito noong ${formatDate(backup.savedAt)} at may ${_count(backup.accounts.length, backup.bills.length)}.${loss == null ? '' : ' $loss'}',
+      ),
+      action: t('Restore', 'I-restore'),
     );
     if (!confirmed || !mounted) return null;
     try {
       await restoreBackup(ref, backup);
-      return 'Backup restored';
+      return t('Backup restored', 'Na-restore ang backup');
     } catch (error) {
       debugPrint('Could not restore the backup: $error');
-      return 'The backup could not be restored.';
+      return t(
+        'The backup could not be restored.',
+        'Hindi na-restore ang backup.',
+      );
     }
   }
 
@@ -77,11 +92,17 @@ class _BackupSectionState extends ConsumerState<BackupSection> {
           if (ids.contains(bill.accountId)) bill,
       ];
       if (accounts.isEmpty) return null;
-      return 'It replaces everything in the app now: '
-          '${_count(accounts.length, bills.length)}. This cannot be undone.';
+      return t(
+        'It replaces everything in the app now: '
+            '${_count(accounts.length, bills.length)}. This cannot be undone.',
+        'Papalitan nito ang lahat ng nasa app ngayon: ${_count(accounts.length, bills.length)}. Hindi na ito maibabalik.',
+      );
     } catch (_) {
-      return 'It replaces everything in the app now, including what could not '
-          'be read. This cannot be undone.';
+      return t(
+        'It replaces everything in the app now, including what could not '
+            'be read. This cannot be undone.',
+        'Papalitan nito ang lahat ng nasa app ngayon, pati ang hindi mabasa. Hindi na ito maibabalik.',
+      );
     }
   }
 
@@ -89,11 +110,13 @@ class _BackupSectionState extends ConsumerState<BackupSection> {
   Widget build(BuildContext context) => Column(
     crossAxisAlignment: CrossAxisAlignment.stretch,
     children: [
-      const SectionHeader(
-        'Backup',
-        subtitle:
-            'Keep a copy of your accounts, bills and receipts in case you lose '
-            'or change your phone. Anyone who has the file can read them.',
+      SectionHeader(
+        t('Backup', 'Backup'),
+        subtitle: t(
+          'Keep a copy of your accounts, bills and receipts in case you lose '
+              'or change your phone. Anyone who has the file can read them.',
+          'Magtabi ng kopya ng mga account, bill at resibo mo sakaling mawala o mapalitan ang phone mo. Mababasa ang mga ito ng sinumang may hawak ng file.',
+        ),
       ),
       AppCard(
         padding: const EdgeInsets.symmetric(vertical: Gap.sm),
@@ -101,15 +124,17 @@ class _BackupSectionState extends ConsumerState<BackupSection> {
           children: [
             ListTile(
               leading: const Icon(Icons.save_alt),
-              title: const Text('Save a backup'),
+              title: Text(t('Save a backup', 'Mag-save ng backup')),
               subtitle: const _LastBackup(),
               enabled: !_busy,
               onTap: () => _run(() => saveBackup(ref)),
             ),
             ListTile(
               leading: const Icon(Icons.settings_backup_restore),
-              title: const Text('Restore a backup'),
-              subtitle: const Text('Replaces what is in the app'),
+              title: Text(t('Restore a backup', 'Mag-restore ng backup')),
+              subtitle: Text(
+                t('Replaces what is in the app', 'Papalitan ang nasa app'),
+              ),
               enabled: !_busy,
               onTap: () => _run(_restore),
             ),
@@ -127,16 +152,26 @@ class _LastBackup extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) => Column(
     crossAxisAlignment: CrossAxisAlignment.start,
     children: [
-      const Text('You choose where to keep it'),
+      Text(
+        t(
+          'You choose where to keep it',
+          'Ikaw ang pipili kung saan ito itatabi',
+        ),
+      ),
       if (ref.watch(backupStatusProvider).value case final status?)
         Text(switch (status.lastBackup) {
-          final date? => 'Last backup: ${formatDate(date)}',
-          null => 'No backup saved yet',
+          final date? => t(
+            'Last backup: ${formatDate(date)}',
+            'Huling backup: ${formatDate(date)}',
+          ),
+          null => t('No backup saved yet', 'Wala pang naka-save na backup'),
         }),
     ],
   );
 }
 
-String _count(int accounts, int bills) =>
-    '$accounts ${accounts == 1 ? 'account' : 'accounts'} and '
-    '$bills ${bills == 1 ? 'bill' : 'bills'}';
+String _count(int accounts, int bills) => t(
+  '$accounts ${accounts == 1 ? 'account' : 'accounts'} and '
+      '$bills ${bills == 1 ? 'bill' : 'bills'}',
+  '$accounts account at $bills bill',
+);

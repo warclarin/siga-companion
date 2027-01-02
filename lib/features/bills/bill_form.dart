@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../core/language.dart';
 import '../../core/format.dart';
 import '../../core/theme.dart';
 import '../../core/widgets/picker_field.dart';
@@ -82,8 +83,14 @@ class _BillFormState extends ConsumerState<BillForm> {
       parseNumber(_kwh.text),
     );
     return cost == null
-        ? 'Add it to see your cost per kWh.'
-        : 'About ${formatPeso(cost)} per kWh';
+        ? t(
+            'Add it to see your cost per kWh.',
+            'Ilagay ito para makita ang presyo kada kWh.',
+          )
+        : t(
+            'About ${formatPeso(cost)} per kWh',
+            'Mga ${formatPeso(cost)} kada kWh',
+          );
   }
 
   /// False as soon as the user goes back, even while the screen animates out.
@@ -150,7 +157,7 @@ class _BillFormState extends ConsumerState<BillForm> {
       currentDate: _today,
       firstDate: _firstDate,
       lastDate: _lastDate,
-      helpText: 'Due date',
+      helpText: t('Due date', 'Due date'),
     );
     if (date != null && mounted) _change(() => _dueDate = date);
   }
@@ -162,7 +169,7 @@ class _BillFormState extends ConsumerState<BillForm> {
       currentDate: _today,
       firstDate: _firstDate,
       lastDate: _lastDate,
-      helpText: 'Paid on',
+      helpText: t('Paid on', 'Petsa ng bayad'),
     );
     if (date != null && mounted) _change(() => _paidDate = date);
   }
@@ -187,7 +194,9 @@ class _BillFormState extends ConsumerState<BillForm> {
       await withPhoto(
         context,
         ref,
-        title: _receipt.isEmpty ? 'Add receipt photo' : 'Replace photo',
+        title: _receipt.isEmpty
+            ? t('Add receipt photo', 'Magdagdag ng litrato ng resibo')
+            : t('Replace photo', 'Palitan ang litrato'),
         use: (path) async {
           final name = await _receipts.add(path);
           // The user left the form in the meantime.
@@ -196,7 +205,10 @@ class _BillFormState extends ConsumerState<BillForm> {
       );
     } catch (e) {
       debugPrint('Could not add the receipt: $e');
-      error = 'The photo could not be added. Please try again.';
+      error = t(
+        'The photo could not be added. Please try again.',
+        'Hindi naidagdag ang litrato. Pakisubukan ulit.',
+      );
     }
     if (!mounted) return;
     setState(() {
@@ -215,23 +227,35 @@ class _BillFormState extends ConsumerState<BillForm> {
       await withPhoto(
         context,
         ref,
-        title: 'Scan bill',
+        title: t('Scan bill', 'I-scan ang bill'),
         forScan: true,
         use: (path) async {
           final lines = await ref.read(billReaderProvider).read(path);
           if (!mounted) return;
           final scan = parseBill(lines, today: _today);
           note = scan.isEmpty
-              ? 'Nothing could be read from this photo. Try a clearer one, or '
-                    'type in the details.'
+              ? t(
+                  'Nothing could be read from this photo. Try a clearer one, or '
+                      'type in the details.',
+                  'Walang nabasa sa litratong ito. Sumubok ng mas malinaw, o i-type ang mga detalye.',
+                )
               : _fill(scan)
-              ? 'Check these against your bill: ${_scannedNames.join(', ')}.'
-              : 'You already filled in what was read, so nothing was changed.';
+              ? t(
+                  'Check these against your bill: ${_scannedNames.join(', ')}.',
+                  'Ihambing ang mga ito sa bill mo: ${_scannedNames.join(', ')}.',
+                )
+              : t(
+                  'You already filled in what was read, so nothing was changed.',
+                  'Nailagay mo na ang mga nabasa, kaya walang binago.',
+                );
         },
       );
     } catch (error) {
       debugPrint('Could not scan the bill: $error');
-      note = 'The photo could not be read. Try again, or type in the details.';
+      note = t(
+        'The photo could not be read. Try again, or type in the details.',
+        'Hindi mabasa ang litrato. Subukan ulit, o i-type ang mga detalye.',
+      );
     }
     if (!mounted) return;
     setState(() {
@@ -276,10 +300,13 @@ class _BillFormState extends ConsumerState<BillForm> {
 
   /// The fields that still have what was read.
   List<String> get _scannedNames => [
-    if (_scanned.month != null && !_monthPicked) 'month',
-    if (_scanned.amount != null && _amount.text == _scannedAmount) 'amount',
-    if (_scanned.dueDate != null && _dueDate == _scanned.dueDate) 'due date',
-    if (_scanned.kwh != null && _kwh.text == _scannedKwh) 'kWh used',
+    if (_scanned.month != null && !_monthPicked) t('month', 'buwan'),
+    if (_scanned.amount != null && _amount.text == _scannedAmount)
+      t('amount', 'halaga'),
+    if (_scanned.dueDate != null && _dueDate == _scanned.dueDate)
+      t('due date', 'due date'),
+    if (_scanned.kwh != null && _kwh.text == _scannedKwh)
+      t('kWh used', 'nagamit na kWh'),
   ];
 
   Future<void> _submit() async {
@@ -342,15 +369,27 @@ class _BillFormState extends ConsumerState<BillForm> {
     } catch (error) {
       // The store also throws a StateError when it cannot write.
       return error is StateError && mounted && _isTaken(bill.period)
-          ? 'You already have a bill for ${bill.periodLabel}. Choose another '
-                'month.'
-          : 'The bill could not be saved. Please try again.';
+          ? t(
+              'You already have a bill for ${bill.periodLabel}. Choose another '
+                  'month.',
+              'May bill ka na para sa ${bill.periodLabel}. Pumili ng ibang buwan.',
+            )
+          : t(
+              'The bill could not be saved. Please try again.',
+              'Hindi na-save ang bill. Pakisubukan ulit.',
+            );
     }
   }
 
   @override
   Widget build(BuildContext context) => Scaffold(
-    appBar: AppBar(title: Text(widget.bill == null ? 'Add bill' : 'Edit bill')),
+    appBar: AppBar(
+      title: Text(
+        widget.bill == null
+            ? t('Add bill', 'Magdagdag ng bill')
+            : t('Edit bill', 'I-edit ang bill'),
+      ),
+    ),
     body: Column(
       children: [
         Expanded(
@@ -375,7 +414,12 @@ class _BillFormState extends ConsumerState<BillForm> {
                   children: [
                     if (_error case final error?)
                       ErrorMessage(error, key: _errorKey),
-                    const Text('Only the month and the amount are needed.'),
+                    Text(
+                      t(
+                        'Only the month and the amount are needed.',
+                        'Buwan at halaga lang ang kailangan.',
+                      ),
+                    ),
                     if (widget.bill == null)
                       ScanSection(
                         reading: _reading,
@@ -383,7 +427,7 @@ class _BillFormState extends ConsumerState<BillForm> {
                         note: _scanNote,
                       ),
                     PickerField(
-                      label: 'Month',
+                      label: t('Month', 'Buwan'),
                       value: formatMonth(_period),
                       onTap: _pickMonth,
                     ),
@@ -394,19 +438,22 @@ class _BillFormState extends ConsumerState<BillForm> {
                         decimal: true,
                       ),
                       textInputAction: TextInputAction.next,
-                      decoration: const InputDecoration(
-                        labelText: 'Amount',
+                      decoration: InputDecoration(
+                        labelText: t('Amount', 'Halaga'),
                         prefixText: '₱ ',
                         errorMaxLines: 3,
                       ),
                       validator: (value) => value!.trim().isEmpty
-                          ? 'Enter the amount.'
+                          ? t('Enter the amount.', 'Ilagay ang halaga.')
                           : parseNumber(value) == null
-                          ? 'Enter an amount like 2,310.80.'
+                          ? t(
+                              'Enter an amount like 2,310.80.',
+                              'Maglagay ng halaga gaya ng 2,310.80.',
+                            )
                           : null,
                     ),
                     PickerField(
-                      label: 'Due date',
+                      label: t('Due date', 'Due date'),
                       value: _dueDate == null ? null : formatDate(_dueDate!),
                       onTap: _pickDueDate,
                       onClear: () => _change(() => _dueDate = null),
@@ -420,7 +467,7 @@ class _BillFormState extends ConsumerState<BillForm> {
                         ),
                         textInputAction: TextInputAction.next,
                         decoration: InputDecoration(
-                          labelText: 'kWh used',
+                          labelText: t('kWh used', 'nagamit na kWh'),
                           helperText: _costHint,
                           helperMaxLines: 3,
                           errorMaxLines: 3,
@@ -428,7 +475,10 @@ class _BillFormState extends ConsumerState<BillForm> {
                         validator: (value) =>
                             value!.trim().isEmpty || parseNumber(value) != null
                             ? null
-                            : 'Enter a number like 245.',
+                            : t(
+                                'Enter a number like 245.',
+                                'Maglagay ng numero gaya ng 245.',
+                              ),
                       ),
                     ),
                     TextFormField(
@@ -436,11 +486,11 @@ class _BillFormState extends ConsumerState<BillForm> {
                       textCapitalization: TextCapitalization.sentences,
                       minLines: 1,
                       maxLines: 3,
-                      decoration: const InputDecoration(labelText: 'Note'),
+                      decoration: InputDecoration(labelText: t('Note', 'Tala')),
                     ),
                     SwitchListTile(
                       contentPadding: EdgeInsets.zero,
-                      title: const Text('Paid'),
+                      title: Text(t('Paid', 'Bayad na')),
                       value: _paid,
                       onChanged: (paid) => _change(() {
                         _paid = paid;
@@ -451,7 +501,7 @@ class _BillFormState extends ConsumerState<BillForm> {
                     ),
                     if (_paid) ...[
                       PickerField(
-                        label: 'Paid on',
+                        label: t('Paid on', 'Petsa ng bayad'),
                         value: _paidDate == null
                             ? null
                             : formatDate(_paidDate!),
@@ -474,10 +524,12 @@ class _BillFormState extends ConsumerState<BillForm> {
                         autocorrect: false,
                         enableSuggestions: false,
                         textInputAction: TextInputAction.done,
-                        decoration: const InputDecoration(
-                          labelText: 'Reference number',
-                          helperText:
-                              'From your GCash or Maya receipt, if any.',
+                        decoration: InputDecoration(
+                          labelText: t('Reference number', 'Reference number'),
+                          helperText: t(
+                            'From your GCash or Maya receipt, if any.',
+                            'Mula sa resibo mo sa GCash o Maya, kung mayroon.',
+                          ),
                           helperMaxLines: 3,
                         ),
                       ),
@@ -500,7 +552,11 @@ class _BillFormState extends ConsumerState<BillForm> {
             width: double.infinity,
             child: FilledButton(
               onPressed: _saving || _adding || _reading ? null : _submit,
-              child: Text(_saving ? 'Saving…' : 'Save bill'),
+              child: Text(
+                _saving
+                    ? t('Saving…', 'Sine-save…')
+                    : t('Save bill', 'I-save ang bill'),
+              ),
             ),
           ),
         ),

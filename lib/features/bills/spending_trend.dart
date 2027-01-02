@@ -2,6 +2,7 @@ import 'dart:math';
 
 import 'package:material_ui/material_ui.dart';
 
+import '../../core/language.dart';
 import '../../core/format.dart';
 import '../../core/theme.dart';
 import '../../core/widgets/surfaces.dart';
@@ -69,10 +70,12 @@ class SpendingTrend extends StatelessWidget {
     final last = totals.last;
     final color = AppColors.of(context).onHero;
     return Semantics(
-      label:
-          'Monthly bills went from ${formatPeso(first.total)} in '
-          '${formatMonth(first.month)} to ${formatPeso(last.total)} in '
-          '${formatMonth(last.month)}.',
+      label: t(
+        'Monthly bills went from ${formatPeso(first.total)} in '
+            '${formatMonth(first.month)} to ${formatPeso(last.total)} in '
+            '${formatMonth(last.month)}.',
+        'Ang buwanang bill ay ${formatPeso(first.total)} noong ${formatMonth(first.month)} at ${formatPeso(last.total)} noong ${formatMonth(last.month)}.',
+      ),
       excludeSemantics: true,
       child: SizedBox(
         width: 96,

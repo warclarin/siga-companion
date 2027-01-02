@@ -1,6 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../core/language.dart';
 import '../../core/format.dart';
 import '../../core/theme.dart';
 import '../../core/widgets/picker_field.dart';
@@ -76,10 +77,12 @@ class _AddAccountScreenState extends ConsumerState<AddAccountScreen> {
       _reveal(() => _errorKey.currentContext, alignment: 1);
       return;
     }
-    final done = widget.account == null ? 'added' : 'updated';
+    final done = widget.account == null
+        ? t('$nickname added', 'Naidagdag ang $nickname')
+        : t('$nickname updated', 'Na-update ang $nickname');
     messenger.showSnackBar(
       SnackBar(
-        content: Text(error ?? '$nickname $done'),
+        content: Text(error ?? done),
         duration: const Duration(seconds: 3),
       ),
     );
@@ -113,8 +116,14 @@ class _AddAccountScreenState extends ConsumerState<AddAccountScreen> {
       // A failed write can throw the same type of error as a duplicate number,
       // so look for the number itself.
       return mounted && _isTaken(number)
-          ? 'You have already saved account ${formatAccountNumber(number)}.'
-          : 'The account could not be saved. Please try again.';
+          ? t(
+              'You have already saved account ${formatAccountNumber(number)}.',
+              'Naka-save na ang account ${formatAccountNumber(number)}.',
+            )
+          : t(
+              'The account could not be saved. Please try again.',
+              'Hindi na-save ang account. Pakisubukan ulit.',
+            );
     }
   }
 
@@ -133,7 +142,13 @@ class _AddAccountScreenState extends ConsumerState<AddAccountScreen> {
   Widget build(BuildContext context) {
     final adding = widget.account == null;
     return Scaffold(
-      appBar: AppBar(title: Text(adding ? 'Add account' : 'Edit account')),
+      appBar: AppBar(
+        title: Text(
+          adding
+              ? t('Add account', 'Magdagdag ng account')
+              : t('Edit account', 'I-edit ang account'),
+        ),
+      ),
       body: Column(
         children: [
           Expanded(
@@ -150,7 +165,12 @@ class _AddAccountScreenState extends ConsumerState<AddAccountScreen> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
-                    const Text('Give the account a name you will recognize.'),
+                    Text(
+                      t(
+                        'Give the account a name you will recognize.',
+                        'Bigyan ang account ng pangalang madali mong makikilala.',
+                      ),
+                    ),
                     const SizedBox(height: Gap.lg),
                     NicknameField(
                       controller: _nickname,
@@ -171,12 +191,17 @@ class _AddAccountScreenState extends ConsumerState<AddAccountScreen> {
                       autovalidateMode:
                           AutovalidateMode.onUserInteractionIfError,
                       textInputAction: TextInputAction.done,
-                      decoration: const InputDecoration(
-                        labelText: 'Account number (optional)',
+                      decoration: InputDecoration(
+                        labelText: t(
+                          'Account number (optional)',
+                          'Account number (opsyonal)',
+                        ),
                         hintText: '00-00000-000',
                         errorMaxLines: 3,
-                        helperText:
-                            'Printed on your bill. Copied when you pay.',
+                        helperText: t(
+                          'Printed on your bill. Copied when you pay.',
+                          'Nakasulat sa bill mo. Kinokopya kapag magbabayad ka.',
+                        ),
                         helperMaxLines: 3,
                       ),
                       // A missing digit could send a payment to the wrong
@@ -185,23 +210,37 @@ class _AddAccountScreenState extends ConsumerState<AddAccountScreen> {
                         final digits = plainAccountNumber(value!).length;
                         return digits == 0 || digits == accountNumberLength
                             ? null
-                            : 'Enter all $accountNumberLength digits, or leave '
-                                  'it blank.';
+                            : t(
+                                'Enter all $accountNumberLength digits, or leave '
+                                    'it blank.',
+                                'Ilagay ang lahat ng $accountNumberLength na numero, o iwanang blangko.',
+                              );
                       },
                       onFieldSubmitted: (_) => _submit(),
                     ),
                     const SizedBox(height: Gap.lg),
                     PickerField(
-                      label: 'Reading day (optional)',
+                      label: t(
+                        'Reading day (optional)',
+                        'Araw ng pagbasa ng metro (opsyonal)',
+                      ),
                       value: switch (_readingDay) {
-                        final day? => 'Every ${ordinal(day)}',
+                        final day? => t(
+                          'Every ${ordinal(day)}',
+                          'Tuwing ${ordinal(day)}',
+                        ),
                         null => null,
                       },
-                      helperText:
-                          'The day your meter is usually read. Used to remind '
-                          'you.',
+                      helperText: t(
+                        'The day your meter is usually read. Used to remind '
+                            'you.',
+                        'Ang araw na karaniwang binabasa ang metro mo. Ginagamit sa pagpapaalala.',
+                      ),
                       onTap: _saving ? null : _pickReadingDay,
-                      clearTooltip: 'Clear reading day',
+                      clearTooltip: t(
+                        'Clear reading day',
+                        'Alisin ang araw ng pagbasa',
+                      ),
                       onClear: _saving
                           ? null
                           : () => setState(() => _readingDay = null),
@@ -225,10 +264,10 @@ class _AddAccountScreenState extends ConsumerState<AddAccountScreen> {
                 onPressed: _saving ? null : _submit,
                 child: Text(
                   _saving
-                      ? 'Saving…'
+                      ? t('Saving…', 'Sine-save…')
                       : adding
-                      ? 'Save account'
-                      : 'Save changes',
+                      ? t('Save account', 'I-save ang account')
+                      : t('Save changes', 'I-save ang binago'),
                 ),
               ),
             ),
@@ -254,7 +293,10 @@ class _Suggestions extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         const SizedBox(height: 12),
-        Text('Suggestions', style: theme.textTheme.bodySmall),
+        Text(
+          t('Suggestions', 'Mga mungkahi'),
+          style: theme.textTheme.bodySmall,
+        ),
         ListenableBuilder(
           listenable: controller,
           builder: (_, _) => Wrap(

@@ -1,7 +1,15 @@
-const monthNames = [
-  'Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', //
-  'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec',
-];
+import 'language.dart';
+
+List<String> get monthNames => switch (appLanguage) {
+  Language.english => const [
+    'Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', //
+    'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec',
+  ],
+  Language.filipino => const [
+    'Ene', 'Peb', 'Mar', 'Abr', 'May', 'Hun', //
+    'Hul', 'Ago', 'Set', 'Okt', 'Nob', 'Dis',
+  ],
+};
 
 String _withCommas(String digits) =>
     digits.replaceAllMapped(RegExp(r'\B(?=(\d{3})+$)'), (_) => ',');
@@ -26,8 +34,9 @@ String formatDate(DateTime date) =>
 String formatMonth(DateTime date) =>
     '${monthNames[date.month - 1]} ${date.year}';
 
-/// 23 -> "23rd".
+/// 23 -> "23rd", or "ika-23" in Filipino.
 String ordinal(int number) {
+  if (appLanguage == Language.filipino) return 'ika-$number';
   final suffix = switch ((number % 10, number % 100)) {
     (_, 11 || 12 || 13) => 'th',
     (1, _) => 'st',

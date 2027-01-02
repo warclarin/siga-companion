@@ -1,6 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../language.dart';
 import '../theme.dart';
 
 /// Shows a spinner, an error with a retry button, or the loaded data.
@@ -10,13 +11,13 @@ class AsyncView<T> extends StatelessWidget {
     required this.value,
     required this.onRetry,
     required this.builder,
-    this.errorMessage = 'Something went wrong while loading this.',
+    this.errorMessage,
   });
 
   final AsyncValue<T> value;
   final VoidCallback onRetry;
   final Widget Function(T data) builder;
-  final String errorMessage;
+  final String? errorMessage;
 
   @override
   Widget build(BuildContext context) => value.when(
@@ -35,12 +36,19 @@ class AsyncView<T> extends StatelessWidget {
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Text(errorMessage, textAlign: TextAlign.center),
+            Text(
+              errorMessage ??
+                  t(
+                    'Something went wrong while loading this.',
+                    'May naging problema sa pag-load nito.',
+                  ),
+              textAlign: TextAlign.center,
+            ),
             const SizedBox(height: 12),
             FilledButton(
               style: quietButtonStyle(context),
               onPressed: onRetry,
-              child: const Text('Try again'),
+              child: Text(t('Try again', 'Subukan ulit')),
             ),
           ],
         ),

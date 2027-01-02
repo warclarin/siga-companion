@@ -7,6 +7,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:siga_companion/app.dart';
+import 'package:siga_companion/core/language.dart';
 import 'package:siga_companion/core/theme.dart';
 import 'package:siga_companion/data/backup_status.dart';
 import 'package:siga_companion/data/models/bill.dart';
@@ -184,8 +185,11 @@ Future<void> pumpApp(
   FakeHomeWidget? homeWidget,
   ReminderSettings reminders = const ReminderSettings(answered: true),
   BackupStatus backup = const BackupStatus(),
+  Language language = Language.english,
   List<Override> overrides = const [],
 }) async {
+  appLanguage = language;
+  addTearDown(() => appLanguage = Language.english);
   String encode(List<Map<String, dynamic>> items) =>
       jsonEncode({'version': 1, 'items': items});
   SharedPreferences.setMockInitialValues({

@@ -1,6 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../core/language.dart';
 import '../../core/theme.dart';
 import '../../providers.dart';
 
@@ -77,14 +78,21 @@ class _Sources extends StatelessWidget {
             source(
               _Source.lost,
               Icons.restore,
-              'Use the photo from before',
-              'Your phone closed the app before the photo could be used.',
+              t('Use the photo from before', 'Gamitin ang naunang litrato'),
+              t(
+                'Your phone closed the app before the photo could be used.',
+                'Isinara ng phone mo ang app bago nagamit ang litrato.',
+              ),
             ),
-          source(_Source.camera, Icons.photo_camera_outlined, 'Take a photo'),
+          source(
+            _Source.camera,
+            Icons.photo_camera_outlined,
+            t('Take a photo', 'Kumuha ng litrato'),
+          ),
           source(
             _Source.gallery,
             Icons.photo_library_outlined,
-            'Choose from gallery',
+            t('Choose from gallery', 'Pumili sa gallery'),
           ),
         ],
       ),

@@ -1,6 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../core/language.dart';
 import '../../core/format.dart';
 import '../../core/theme.dart';
 import '../../core/widgets/surfaces.dart';
@@ -67,24 +68,34 @@ class _PaymentSheetState extends ConsumerState<_PaymentSheet> {
   /// Copies [value] and says how it went.
   Future<String> _copy(String label, String value) async =>
       await ref.read(walletServiceProvider).copy(value)
-      ? '$label copied.'
-      : 'The ${label.toLowerCase()} could not be copied.';
+      ? t('$label copied.', 'Nakopya ang ${label.toLowerCase()}.')
+      : t(
+          'The ${label.toLowerCase()} could not be copied.',
+          'Hindi nakopya ang ${label.toLowerCase()}.',
+        );
 
   Future<void> _open(Wallet wallet) async {
     setState(() => _busy = true);
     final wallets = ref.read(walletServiceProvider);
     // The number is the harder of the two to type.
     final copied = widget.accountNumber.isEmpty
-        ? await _copy('Amount', _amount)
-        : await _copy('Account number', widget.accountNumber);
+        ? await _copy(t('Amount', 'Halaga'), _amount)
+        : await _copy(
+            t('Account number', 'Account number'),
+            widget.accountNumber,
+          );
     final name = wallet.label;
     final result = await wallets.open(wallet);
     final message = switch (result) {
       WalletOpenResult.app => copied,
-      WalletOpenResult.store =>
+      WalletOpenResult.store => t(
         '$copied $name did not open, so its store page was opened instead.',
-      WalletOpenResult.failed =>
+        '$copied Hindi nabuksan ang $name, kaya ang page nito sa app store ang binuksan.',
+      ),
+      WalletOpenResult.failed => t(
         '$copied $name could not be opened. Open it yourself to pay.',
+        '$copied Hindi mabuksan ang $name. Ikaw na ang magbukas nito para magbayad.',
+      ),
     };
     _busy = false;
     if (result == WalletOpenResult.app) _opened = wallet;
@@ -113,45 +124,77 @@ class _PaymentSheetState extends ConsumerState<_PaymentSheet> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          SectionHeader('Pay the ${widget.bill.periodLabel} bill'),
+          SectionHeader(
+            t(
+              'Pay the ${widget.bill.periodLabel} bill',
+              'Bayaran ang bill ng ${widget.bill.periodLabel}',
+            ),
+          ),
           _CopyRow(
-            label: 'Amount',
+            label: t('Amount', 'Halaga'),
             value: AmountText(formatPeso(widget.bill.amount)),
-            onCopy: () async => _show(await _copy('Amount', _amount)),
+            onCopy: () async =>
+                _show(await _copy(t('Amount', 'Halaga'), _amount)),
           ),
           if (widget.overdue)
             Text(
-              'This bill is overdue. A penalty may apply.',
+              t(
+                'This bill is overdue. A penalty may apply.',
+                'Overdue na ang bill na ito. Maaaring may multa.',
+              ),
               style: text.bodySmall,
             ),
           const Divider(height: Gap.lg),
           if (number.isEmpty)
-            const Text(
-              'This account has no account number. To copy it from here, edit '
-              'the account on the home screen.',
+            Text(
+              t(
+                'This account has no account number. To copy it from here, edit '
+                    'the account on the home screen.',
+                'Walang account number ang account na ito. Para makopya ito rito, i-edit ang account sa home screen.',
+              ),
             )
           else
             _CopyRow(
-              label: 'Account number',
+              label: t('Account number', 'Account number'),
               value: AmountText(
                 formatAccountNumber(number),
                 style: text.titleLarge,
               ),
-              onCopy: () async => _show(await _copy('Account number', number)),
+              onCopy: () async => _show(
+                await _copy(t('Account number', 'Account number'), number),
+              ),
             ),
           const SizedBox(height: Gap.lg),
           for (final (i, step) in [
-            'Open a wallet below. The '
-                '${number.isEmpty ? 'amount' : 'account number'} is copied '
-                'for you.',
-            'Choose your electric cooperative as the biller.',
             number.isEmpty
-                ? 'Enter the account number, paste the amount, and pay.'
-                : 'Paste the account number, enter the amount, and pay.',
+                ? t(
+                    'Open a wallet below. The amount is copied for you.',
+                    'Magbukas ng wallet sa ibaba. Kokopyahin ang halaga para sa iyo.',
+                  )
+                : t(
+                    'Open a wallet below. The account number is copied for you.',
+                    'Magbukas ng wallet sa ibaba. Kokopyahin ang account number para sa iyo.',
+                  ),
+            t(
+              'Choose your electric cooperative as the biller.',
+              'Piliin ang electric cooperative mo bilang biller.',
+            ),
+            number.isEmpty
+                ? t(
+                    'Enter the account number, paste the amount, and pay.',
+                    'Ilagay ang account number, i-paste ang halaga, at magbayad.',
+                  )
+                : t(
+                    'Paste the account number, enter the amount, and pay.',
+                    'I-paste ang account number, ilagay ang halaga, at magbayad.',
+                  ),
           ].indexed)
             _Step(number: i + 1, text: step),
           Text(
-            'You make the payment in the wallet. This app cannot see it.',
+            t(
+              'You make the payment in the wallet. This app cannot see it.',
+              'Sa wallet ka magbabayad. Hindi ito nakikita ng app na ito.',
+            ),
             style: text.bodySmall,
           ),
           if (_message case final message?) ...[
@@ -171,14 +214,17 @@ class _PaymentSheetState extends ConsumerState<_PaymentSheet> {
                 Semantics(
                   liveRegion: true,
                   child: Text(
-                    'Did you pay in ${wallet.label}?',
+                    t(
+                      'Did you pay in ${wallet.label}?',
+                      'Nagbayad ka ba sa ${wallet.label}?',
+                    ),
                     style: text.titleMedium,
                   ),
                 ),
                 FilledButton(
                   onPressed: _busy ? null : _markPaid,
-                  child: const Text(
-                    'Mark as paid',
+                  child: Text(
+                    t('Mark as paid', 'Markahang bayad na'),
                     textAlign: TextAlign.center,
                   ),
                 ),
@@ -191,7 +237,10 @@ class _PaymentSheetState extends ConsumerState<_PaymentSheet> {
             FilledButton(
               style: _opened == null ? null : quietButtonStyle(context),
               onPressed: _busy ? null : () => _open(wallet),
-              child: Text('Open ${wallet.label}', textAlign: TextAlign.center),
+              child: Text(
+                t('Open ${wallet.label}', 'Buksan ang ${wallet.label}'),
+                textAlign: TextAlign.center,
+              ),
             ),
           ],
         ],
@@ -253,7 +302,10 @@ class _CopyRow extends StatelessWidget {
       const SizedBox(width: Gap.md),
       IconButton.filledTonal(
         onPressed: onCopy,
-        tooltip: 'Copy ${label.toLowerCase()}',
+        tooltip: t(
+          'Copy ${label.toLowerCase()}',
+          'Kopyahin ang ${label.toLowerCase()}',
+        ),
         style: IconButton.styleFrom(minimumSize: const Size.square(48)),
         icon: const Icon(Icons.copy),
       ),

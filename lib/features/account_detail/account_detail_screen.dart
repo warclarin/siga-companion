@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../../core/language.dart';
 import '../../data/models/saved_account.dart';
 import '../bills/bills_tab.dart';
 import '../usage/usage_tab.dart';
@@ -27,11 +28,11 @@ class AccountDetailScreen extends StatelessWidget {
               ),
           ],
         ),
-        bottom: const TabBar(
+        bottom: TabBar(
           tabs: [
-            Tab(text: 'Bills'),
-            Tab(text: 'Usage'),
-            Tab(text: 'Year'),
+            Tab(text: t('Bills', 'Mga bill')),
+            Tab(text: t('Usage', 'Konsumo')),
+            Tab(text: t('Year', 'Taon')),
           ],
         ),
       ),

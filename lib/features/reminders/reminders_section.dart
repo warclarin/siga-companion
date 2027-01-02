@@ -1,6 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../core/language.dart';
 import '../../core/theme.dart';
 import '../../core/widgets/actions.dart';
 import '../../core/widgets/surfaces.dart';
@@ -37,16 +38,22 @@ class RemindersSection extends ConsumerWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        const SectionHeader(
-          'Reminders',
-          subtitle: 'Notifications come at about 9 in the morning.',
+        SectionHeader(
+          t('Reminders', 'Mga paalala'),
+          subtitle: t(
+            'Notifications come at about 9 in the morning.',
+            'Dumarating ang mga notification bandang 9 ng umaga.',
+          ),
         ),
         if (blocked)
-          const Padding(
+          Padding(
             padding: EdgeInsets.only(bottom: 12),
             child: ErrorMessage(
-              'Your phone is blocking notifications. Allow them for SIGA '
-              'Companion in your phone’s settings.',
+              t(
+                'Your phone is blocking notifications. Allow them for SIGA '
+                    'Companion in your phone’s settings.',
+                'Naka-block ang mga notification sa phone mo. Payagan ang SIGA Companion sa settings ng phone mo.',
+              ),
             ),
           ),
         AppCard(
@@ -55,22 +62,28 @@ class RemindersSection extends ConsumerWidget {
             children: [
               choice(
                 Icons.event_outlined,
-                'Due dates',
-                '3 days before, and on the day',
+                t('Due dates', 'Mga due date'),
+                t(
+                  '3 days before, and on the day',
+                  '3 araw bago, at sa mismong araw',
+                ),
                 settings.dueDates,
                 (s, on) => s.copyWith(dueDates: on),
               ),
               choice(
                 Icons.electric_meter_outlined,
-                'Reading day',
-                'On the day you set in each account',
+                t('Reading day', 'Araw ng pagbasa ng metro'),
+                t(
+                  'On the day you set in each account',
+                  'Sa araw na itinakda mo sa bawat account',
+                ),
                 settings.readingDay,
                 (s, on) => s.copyWith(readingDay: on),
               ),
               choice(
                 Icons.receipt_long_outlined,
-                'Missing bill',
-                'On the last day of the month',
+                t('Missing bill', 'Kulang na bill'),
+                t('On the last day of the month', 'Sa huling araw ng buwan'),
                 settings.missingBill,
                 (s, on) => s.copyWith(missingBill: on),
               ),
@@ -91,10 +104,13 @@ class RemindersSection extends ConsumerWidget {
     final notifier = ref.read(reminderSettingsProvider.notifier);
     if (on && !await notifier.askPhone()) {
       messenger.showSnackBar(
-        const SnackBar(
+        SnackBar(
           content: Text(
-            'Allow notifications for SIGA Companion in your phone’s settings '
-            'first.',
+            t(
+              'Allow notifications for SIGA Companion in your phone’s settings '
+                  'first.',
+              'Payagan muna ang mga notification ng SIGA Companion sa settings ng phone mo.',
+            ),
           ),
         ),
       );

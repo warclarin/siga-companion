@@ -5,11 +5,13 @@ import 'package:flutter/widgets.dart' show AppLifecycleListener, debugPrint;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart' show ThemeMode;
 
+import 'core/language.dart';
 import 'data/accounts_store.dart';
 import 'data/backup.dart';
 import 'data/backup_status.dart';
 import 'data/backup_status_store.dart';
 import 'data/bills_store.dart';
+import 'data/language_store.dart';
 import 'data/models/bill.dart';
 import 'data/models/saved_account.dart';
 import 'data/receipt_store.dart';
@@ -64,6 +66,29 @@ final accountsProvider =
 final billsProvider = AsyncNotifierProvider<BillsNotifier, List<Bill>>(
   BillsNotifier.new,
 );
+
+/// Main loads the saved choice before the app opens.
+final languageProvider = NotifierProvider<LanguageNotifier, Language>(
+  LanguageNotifier.new,
+);
+
+class LanguageNotifier extends Notifier<Language> {
+  final _store = LanguageStore();
+
+  @override
+  Language build() => appLanguage;
+
+  Future<void> load() async => _use(await _store.load());
+
+  Future<void> choose(Language language) async {
+    await _store.save(language);
+    _use(language);
+  }
+
+  /// The texts come from [appLanguage], so that is set before anyone hears of
+  /// the change.
+  void _use(Language language) => state = appLanguage = language;
+}
 
 final themeModeProvider = AsyncNotifierProvider<ThemeModeNotifier, ThemeMode>(
   ThemeModeNotifier.new,
@@ -128,6 +153,7 @@ final reminderScheduleProvider = Provider<void>((ref) {
   final bills = ref.watch(billsProvider);
   final settings = ref.watch(reminderSettingsProvider);
   ref.watch(todayProvider);
+  ref.watch(languageProvider);
   // The last schedule stays while something is loading or cannot be read.
   if (accounts case AsyncData(value: final accounts)) {
     if (bills case AsyncData(value: final bills)) {
@@ -182,6 +208,7 @@ class _Scheduler {
 final homeWidgetUpdateProvider = Provider<void>((ref) {
   final accounts = ref.watch(accountsProvider);
   final bills = ref.watch(billsProvider);
+  ref.watch(languageProvider);
   final pages = switch ((accounts, bills)) {
     (AsyncError(), _) || (_, AsyncError()) => unreadablePages,
     (AsyncData(value: final accounts), AsyncData(value: final bills)) =>

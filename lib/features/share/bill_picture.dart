@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../../core/language.dart';
 import '../../core/format.dart';
 import '../../core/theme.dart';
 import '../../core/widgets/surfaces.dart';
@@ -44,10 +45,12 @@ class BillPicture extends StatelessWidget {
     final theme = Theme.of(context);
     final text = theme.textTheme;
     final facts = [
-      if (bill.kwh case final kwh?) ('Electricity used', formatKwh(kwh)),
-      if (bill.costPerKwh case final cost?) ('Cost per kWh', formatPeso(cost)),
+      if (bill.kwh case final kwh?)
+        (t('Electricity used', 'Nagamit na kuryente'), formatKwh(kwh)),
+      if (bill.costPerKwh case final cost?)
+        (t('Cost per kWh', 'Presyo kada kWh'), formatPeso(cost)),
       if (showAccountNumber && account.accountNumber.isNotEmpty)
-        ('Account number', account.numberLabel),
+        (t('Account number', 'Account number'), account.numberLabel),
     ];
     return Material(
       // Without see-through corners, which some apps show as black.
@@ -60,13 +63,18 @@ class BillPicture extends StatelessWidget {
           mainAxisSize: MainAxisSize.min,
           children: [
             Text(account.nickname, style: text.titleLarge),
-            Text('Electric bill for ${bill.periodLabel}'),
+            Text(
+              t(
+                'Electric bill for ${bill.periodLabel}',
+                'Bill sa kuryente para sa ${bill.periodLabel}',
+              ),
+            ),
             const SizedBox(height: Gap.md),
             HeroPanel(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  const Text('Amount'),
+                  Text(t('Amount', 'Halaga')),
                   AmountText(formatPeso(bill.amount)),
                   const SizedBox(height: Gap.xs),
                   Text(_status),
@@ -90,7 +98,10 @@ class BillPicture extends StatelessWidget {
             ],
             const SizedBox(height: Gap.lg),
             Text(
-              'Made with SIGA Companion. Not an official bill.',
+              t(
+                'Made with SIGA Companion. Not an official bill.',
+                'Gawa sa SIGA Companion. Hindi opisyal na bill.',
+              ),
               style: text.bodySmall?.copyWith(fontSize: 12),
               textAlign: TextAlign.center,
             ),
@@ -101,9 +112,15 @@ class BillPicture extends StatelessWidget {
   }
 
   String get _status => switch (bill) {
-    Bill(paid: true, paidDate: final date?) => 'Paid ${formatDate(date)}',
-    Bill(paid: true) => 'Paid',
-    Bill(dueDate: final date?) => 'Due ${formatDate(date)}',
-    _ => 'Not paid yet',
+    Bill(paid: true, paidDate: final date?) => t(
+      'Paid ${formatDate(date)}',
+      'Binayaran noong ${formatDate(date)}',
+    ),
+    Bill(paid: true) => t('Paid', 'Bayad na'),
+    Bill(dueDate: final date?) => t(
+      'Due ${formatDate(date)}',
+      'Due sa ${formatDate(date)}',
+    ),
+    _ => t('Not paid yet', 'Hindi pa bayad'),
   };
 }

@@ -1,6 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../core/language.dart';
 import '../../core/format.dart';
 import '../../core/theme.dart';
 import '../../core/widgets/app_logo.dart';
@@ -33,7 +34,7 @@ class HomeScreen extends ConsumerWidget {
         title: const Text('SIGA Companion'),
         actions: [
           IconButton(
-            tooltip: 'Settings',
+            tooltip: t('Settings', 'Mga setting'),
             icon: const Icon(Icons.settings_outlined),
             onPressed: () => Navigator.push(
               context,
@@ -55,21 +56,29 @@ class HomeScreen extends ConsumerWidget {
               child: AsyncView(
                 value: accounts,
                 onRetry: () => ref.invalidate(accountsProvider),
-                errorMessage: 'Your saved accounts could not be loaded.',
+                errorMessage: t(
+                  'Your saved accounts could not be loaded.',
+                  'Hindi ma-load ang mga naka-save mong account.',
+                ),
                 builder: (accounts) => accounts.isEmpty
-                    ? const Center(
+                    ? Center(
                         child: EmptyState(
                           image: AppLogo(size: 96),
-                          title: 'No accounts yet',
-                          message:
-                              'Add your first account to keep track of its '
-                              'electric bills, due dates and usage.',
+                          title: t('No accounts yet', 'Wala pang account'),
+                          message: t(
+                            'Add your first account to keep track of its '
+                                'electric bills, due dates and usage.',
+                            'Idagdag ang una mong account para masubaybayan ang mga bill sa kuryente, due date at konsumo nito.',
+                          ),
                         ),
                       )
                     : AsyncView(
                         value: bills,
                         onRetry: () => ref.invalidate(billsProvider),
-                        errorMessage: 'Your saved bills could not be loaded.',
+                        errorMessage: t(
+                          'Your saved bills could not be loaded.',
+                          'Hindi ma-load ang mga naka-save mong bill.',
+                        ),
                         // Shown above once they have loaded.
                         builder: (_) => const SizedBox.shrink(),
                       ),
@@ -115,7 +124,12 @@ Future<void> _addBill(
   if (added == null) return;
   messenger.showSnackBar(
     SnackBar(
-      content: Text('${formatMonth(added)} bill added to ${account.nickname}'),
+      content: Text(
+        t(
+          '${formatMonth(added)} bill added to ${account.nickname}',
+          'Naidagdag ang bill ng ${formatMonth(added)} sa ${account.nickname}',
+        ),
+      ),
       duration: const Duration(seconds: 3),
     ),
   );
@@ -140,11 +154,11 @@ class _Accounts extends StatelessWidget {
         ),
         const SizedBox(height: Gap.md),
         SectionHeader(
-          'Your accounts',
+          t('Your accounts', 'Mga account mo'),
           action: TextButton.icon(
             onPressed: () => _addAccount(context),
             icon: const Icon(Icons.add),
-            label: const Text('Add account'),
+            label: Text(t('Add account', 'Magdagdag ng account')),
           ),
         ),
         for (final (i, account) in accounts.indexed)
@@ -186,7 +200,7 @@ class _YearOverviewButton extends ConsumerWidget {
             );
           },
           icon: const Icon(Icons.calendar_month_outlined),
-          label: const Text('Year overview'),
+          label: Text(t('Year overview', 'Buod ng taon')),
         ),
       ),
     );
@@ -217,7 +231,11 @@ class _BottomBar extends StatelessWidget {
                 ? () => _addBill(context, accounts)
                 : null,
             icon: const Icon(Icons.add),
-            label: Text(needsAccount ? 'Add account' : 'Add bill'),
+            label: Text(
+              needsAccount
+                  ? t('Add account', 'Magdagdag ng account')
+                  : t('Add bill', 'Magdagdag ng bill'),
+            ),
           ),
           // New users should know at once. Later it is under About in the settings.
           if (needsAccount) ...const [

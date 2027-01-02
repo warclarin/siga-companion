@@ -1,3 +1,4 @@
+import '../core/language.dart';
 import '../core/format.dart';
 import 'models/bill.dart';
 import 'models/saved_account.dart';
@@ -29,8 +30,11 @@ WidgetPage _page({
 );
 
 /// Instead of an amount that may be wrong.
-final unreadablePages = [
-  _page(headline: 'Open the app', detail: 'Your bills could not be read.'),
+List<WidgetPage> get unreadablePages => [
+  _page(
+    headline: t('Open the app', 'Buksan ang app'),
+    detail: t('Your bills could not be read.', 'Hindi mabasa ang mga bill mo.'),
+  ),
 ];
 
 /// Everything the widget will have to say if no bill changes, earliest first.
@@ -46,7 +50,10 @@ List<WidgetPage> widgetPages(List<SavedAccount> accounts, List<Bill> allBills) {
   ];
   if (bills.isEmpty) {
     return [
-      _page(headline: 'No bills yet', detail: 'Open the app to add one.'),
+      _page(
+        headline: t('No bills yet', 'Wala pang bill'),
+        detail: t('Open the app to add one.', 'Buksan ang app para magdagdag.'),
+      ),
     ];
   }
   final unpaid = [
@@ -54,7 +61,12 @@ List<WidgetPage> widgetPages(List<SavedAccount> accounts, List<Bill> allBills) {
       if (!bill.paid) bill,
   ];
   if (unpaid.isEmpty) {
-    return [_page(headline: 'All paid up', detail: 'Nothing to pay.')];
+    return [
+      _page(
+        headline: t('All paid up', 'Bayad na lahat'),
+        detail: t('Nothing to pay.', 'Wala kang babayaran.'),
+      ),
+    ];
   }
 
   final total = formatPeso(unpaid.fold(0, (sum, bill) => sum + bill.amount));
@@ -72,15 +84,20 @@ List<WidgetPage> widgetPages(List<SavedAccount> accounts, List<Bill> allBills) {
     final next = nextDueDate(accounts, unpaid, from ?? DateTime(0));
     return _page(
       from: from,
-      label: 'Total unpaid',
+      label: t('Total unpaid', 'Kabuuang babayaran'),
       headline: total,
-      overdue: overdue == 0 ? '' : '${_bills(overdue)} overdue',
+      overdue: overdue == 0
+          ? ''
+          : t('${_bills(overdue)} overdue', '${_bills(overdue)} na overdue'),
       detail: switch (next) {
         // The date comes first, so a long name cannot push it out.
         (:final date, :final names) =>
-          'Due ${monthNames[date.month - 1]} ${date.day}: '
-              '${names.length > 2 ? '${names.length} accounts' : names.join(' and ')}',
-        null when overdue == 0 => '${_bills(unpaid.length)}, no due date',
+          '${t('Due', 'Due sa')} ${monthNames[date.month - 1]} ${date.day}: '
+              '${names.length > 2 ? t('${names.length} accounts', '${names.length} account') : names.join(t(' and ', ' at '))}',
+        null when overdue == 0 => t(
+          '${_bills(unpaid.length)}, no due date',
+          '${_bills(unpaid.length)}, walang due date',
+        ),
         null => '',
       },
     );
@@ -89,4 +106,5 @@ List<WidgetPage> widgetPages(List<SavedAccount> accounts, List<Bill> allBills) {
   return [owed(null), ...daysAfterDue.map(owed)];
 }
 
-String _bills(int count) => '$count ${count == 1 ? 'bill' : 'bills'}';
+String _bills(int count) =>
+    t('$count ${count == 1 ? 'bill' : 'bills'}', '$count bill');

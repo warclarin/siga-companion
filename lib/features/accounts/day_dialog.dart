@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../../core/language.dart';
 import '../../core/theme.dart';
 
 /// Lets the user pick a day of the month, 1 to 31. Null if they cancel.
@@ -45,7 +46,7 @@ class _DayDialog extends StatelessWidget {
   Widget build(BuildContext context) => AlertDialog(
     scrollable: true,
     insetPadding: const EdgeInsets.all(Gap.md),
-    title: const Text('Reading day'),
+    title: Text(t('Reading day', 'Araw ng pagbasa ng metro')),
     content: Column(
       mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -65,7 +66,10 @@ class _DayDialog extends StatelessWidget {
           ),
         const SizedBox(height: Gap.xs),
         Text(
-          'If a month is shorter, its last day is used.',
+          t(
+            'If a month is shorter, its last day is used.',
+            'Kung mas maikli ang buwan, ang huling araw nito ang gagamitin.',
+          ),
           style: Theme.of(context).textTheme.bodySmall,
         ),
       ],
@@ -73,7 +77,7 @@ class _DayDialog extends StatelessWidget {
     actions: [
       TextButton(
         onPressed: () => Navigator.pop(context),
-        child: const Text('Cancel'),
+        child: Text(t('Cancel', 'Kanselahin')),
       ),
     ],
   );

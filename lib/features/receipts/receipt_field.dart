@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../../core/language.dart';
 import '../../core/theme.dart';
 import 'receipt_screen.dart';
 
@@ -27,7 +28,7 @@ class ReceiptField extends StatelessWidget {
         child: TextButton.icon(
           onPressed: onAdd,
           icon: const Icon(Icons.add_a_photo_outlined),
-          label: const Text('Add receipt photo'),
+          label: Text(t('Add receipt photo', 'Magdagdag ng litrato ng resibo')),
         ),
       );
     }
@@ -35,11 +36,14 @@ class ReceiptField extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text('Receipt', style: Theme.of(context).textTheme.titleMedium),
+        Text(
+          t('Receipt', 'Resibo'),
+          style: Theme.of(context).textTheme.titleMedium,
+        ),
         const SizedBox(height: Gap.sm),
         Semantics(
           button: true,
-          label: 'View receipt',
+          label: t('View receipt', 'Tingnan ang resibo'),
           child: Material(
             color: scheme.surfaceContainerHighest,
             borderRadius: BorderRadius.circular(Corner.md),
@@ -56,7 +60,10 @@ class ReceiptField extends StatelessWidget {
                   missing: Icon(
                     Icons.broken_image_outlined,
                     color: scheme.onSurfaceVariant,
-                    semanticLabel: 'The photo is missing',
+                    semanticLabel: t(
+                      'The photo is missing',
+                      'Nawawala ang litrato',
+                    ),
                   ),
                 ),
               ),
@@ -67,10 +74,16 @@ class ReceiptField extends StatelessWidget {
           children: [
             TextButton(
               onPressed: () => openReceipt(context, name),
-              child: const Text('View photo'),
+              child: Text(t('View photo', 'Tingnan ang litrato')),
             ),
-            TextButton(onPressed: onAdd, child: const Text('Replace photo')),
-            TextButton(onPressed: onRemove, child: const Text('Remove photo')),
+            TextButton(
+              onPressed: onAdd,
+              child: Text(t('Replace photo', 'Palitan ang litrato')),
+            ),
+            TextButton(
+              onPressed: onRemove,
+              child: Text(t('Remove photo', 'Alisin ang litrato')),
+            ),
           ],
         ),
       ],

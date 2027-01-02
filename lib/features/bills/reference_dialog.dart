@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../../core/language.dart';
 import 'bill_form.dart';
 
 /// Asks for a payment's reference number. Null if the user changed their mind.
@@ -27,7 +28,7 @@ class _DialogState extends State<_Dialog> {
   @override
   Widget build(BuildContext context) => AlertDialog(
     scrollable: true,
-    title: const Text('Add reference number'),
+    title: Text(t('Add reference number', 'Magdagdag ng reference number')),
     content: TextField(
       controller: _reference,
       autofocus: true,
@@ -35,9 +36,12 @@ class _DialogState extends State<_Dialog> {
       autocorrect: false,
       enableSuggestions: false,
       textInputAction: TextInputAction.done,
-      decoration: const InputDecoration(
-        labelText: 'Reference number',
-        helperText: 'From your GCash or Maya receipt.',
+      decoration: InputDecoration(
+        labelText: t('Reference number', 'Reference number'),
+        helperText: t(
+          'From your GCash or Maya receipt.',
+          'Mula sa resibo mo sa GCash o Maya.',
+        ),
         helperMaxLines: 3,
         counterText: '',
       ),
@@ -46,12 +50,12 @@ class _DialogState extends State<_Dialog> {
     actions: [
       TextButton(
         onPressed: () => Navigator.pop(context),
-        child: const Text('Cancel'),
+        child: Text(t('Cancel', 'Kanselahin')),
       ),
       FilledButton(
         style: FilledButton.styleFrom(minimumSize: const Size(64, 48)),
         onPressed: _save,
-        child: const Text('Save'),
+        child: Text(t('Save', 'I-save')),
       ),
     ],
   );
