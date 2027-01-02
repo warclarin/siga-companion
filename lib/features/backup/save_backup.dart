@@ -7,8 +7,8 @@ import '../../data/models/saved_account.dart';
 import '../../providers.dart';
 import 'backup_files.dart';
 
-/// Lets the user save every account, bill and receipt to a file. Returns what to tell
-/// them, or null if they changed their mind.
+/// Lets the user save every account, bill and photo to a file. Returns what to
+/// tell them, or null if they changed their mind.
 Future<String?> saveBackup(WidgetRef ref) async {
   // Read first, as the screen may be gone once the user has picked a place.
   final files = ref.read(backupFilesProvider);
@@ -35,7 +35,7 @@ Future<String?> saveBackup(WidgetRef ref) async {
         bills: bills,
         savedAt: now,
         photos: await receipts.readAll({
-          ...receiptsOf(bills),
+          ...billPhotosOf(bills),
           ...accountPhotosOf(accounts),
         }),
       ).encode(),

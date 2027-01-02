@@ -6,11 +6,10 @@ import 'package:path_provider/path_provider.dart';
 
 final _uuid = RegExp(r'^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$');
 
-/// What a photo is for, which decides how large it has to be. Reading text takes
-/// a larger one than keeping it for years.
+/// What a photo is for, which decides how large it has to be.
 enum PhotoUse {
-  scan(2600, 90),
-  receipt(1600, 75),
+  /// Large enough to read small print, small enough to keep for years.
+  paper(1600, 75),
   account(512, 80);
 
   const PhotoUse(this.size, this.quality);

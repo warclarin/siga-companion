@@ -70,7 +70,7 @@ void main() {
         await AccountsStore().save(const [helpers.home]);
         await BillsStore().save([
           bill('a', period: DateTime(2026, 11), paid: true, receipt: a),
-          bill('b', period: DateTime(2026, 12), paid: true, receipt: b),
+          bill('b', period: DateTime(2026, 12), photo: b),
         ]);
       }
       app = ProviderContainer(

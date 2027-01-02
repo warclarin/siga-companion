@@ -105,8 +105,11 @@ class _BillsTabState extends ConsumerState<BillsTab> {
           ? null
           : () => showShareSheet(context, bill: bill, account: account),
       // Asked right after paying, while the receipt is at hand.
+      onViewPhoto: bill.photo.isEmpty
+          ? null
+          : () => openPhoto(context, bill.photo, title: 'Bill photo'),
       onViewReceipt: bill.paid && bill.receipt.isNotEmpty
-          ? () => openReceipt(context, bill.receipt)
+          ? () => openPhoto(context, bill.receipt, title: 'Receipt')
           : null,
     );
     Widget row(Bill bill) => KeyedSubtree(

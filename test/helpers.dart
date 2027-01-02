@@ -37,6 +37,7 @@ Bill bill(
   double? kwh,
   bool paid = false,
   DateTime? paidDate,
+  String photo = '',
   String receipt = '',
   String note = '',
 }) => Bill(
@@ -48,6 +49,7 @@ Bill bill(
   kwh: kwh,
   paid: paid,
   paidDate: paidDate,
+  photo: photo,
   receipt: receipt,
   note: note,
 );

@@ -105,6 +105,57 @@ void main() {
     expect(find.text('Add receipt photo'), findsOneWidget);
   });
 
+  testWidgets('an unpaid bill can have a photo of the paper one', (
+    tester,
+  ) async {
+    await edit(tester, _plain.markUnpaid());
+    await tap(tester, 'Add bill photo');
+    await tap(tester, 'Take a photo');
+    await tap(tester, 'Save bill');
+    final saved = (await savedBills()).single;
+    expect((saved.photo, saved.receipt), ('new1.jpg', ''));
+
+    await tap(tester, 'Bill photo');
+    expect(find.byType(ReceiptScreen), findsOneWidget);
+    expect(find.text('Bill photo'), findsOneWidget);
+  });
+
+  testWidgets('the bill and its receipt each keep their own photo', (
+    tester,
+  ) async {
+    await edit(tester, _withPhoto);
+    await tap(tester, 'Add bill photo');
+    await tap(tester, 'Choose from gallery');
+    await tap(tester, 'Save bill');
+    var saved = (await savedBills()).single;
+    expect((saved.photo, saved.receipt), ('new1.jpg', 'old.jpg'));
+    expect(kept(), ['old.jpg', 'new1.jpg']);
+
+    await tap(tester, 'Nov 2026');
+    await tester.ensureVisible(find.text('Remove photo').first);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Remove photo').first);
+    await tester.pumpAndSettle();
+    await tap(tester, 'Save bill');
+    saved = (await savedBills()).single;
+    expect((saved.photo, saved.receipt), ('', 'old.jpg'));
+    expect(kept(), ['old.jpg']);
+  });
+
+  testWidgets('both photos fit a narrow screen with large text', (
+    tester,
+  ) async {
+    useNarrowLargeText(tester);
+    receipts.photos['bill.jpg'] = _photo;
+    await pump(tester, _withPhoto.withPhoto('bill.jpg'));
+    await tester.scrollUntilVisible(find.text('Bill photo'), 100);
+    await tap(tester, 'Bill photo');
+    expect(find.byType(ReceiptScreen), findsOneWidget);
+    await leave(tester);
+    await tap(tester, 'Nov 2026');
+    expect(find.text('View photo', skipOffstage: false), findsNWidgets(2));
+  });
+
   testWidgets('leaving without saving keeps the old photo and no other', (
     tester,
   ) async {

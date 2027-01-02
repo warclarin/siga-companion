@@ -148,7 +148,7 @@ class _AddAccountScreenState extends ConsumerState<AddAccountScreen> {
         : '$nickname updated';
     messenger.showSnackBar(
       SnackBar(
-        content: Text(error ?? '$nickname $done'),
+        content: Text(error ?? done),
         duration: const Duration(seconds: 3),
       ),
     );

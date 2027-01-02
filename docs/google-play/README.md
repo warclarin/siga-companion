@@ -70,8 +70,7 @@ Keep your own copy of the key and its passwords. You can't get it back from Goog
 > • Get reminders before a bill is due
 > • Copy your account number and open GCash or Maya to pay
 > • Compare your kWh and costs by month and by year
-> • Scan a paper bill instead of typing it in
-> • Keep photos of your receipts
+> • Keep photos of your paper bills and receipts
 > • Give each account its own icon or photo
 > • See what you owe in a home screen widget
 > • Share a bill as a picture, for example with a tenant
@@ -79,7 +78,7 @@ Keep your own copy of the key and its passwords. You can't get it back from Goog
 >
 > Your bills stay yours: no sign-up, no ads, and no internet access.
 >
-> You scan or type in your bills yourself. The app does not fetch them and cannot see your payments in GCash or Maya.
+> You type in your bills yourself. The app does not fetch them and cannot see your payments in GCash or Maya.
 >
 > SIGA Companion is an independent app. It is not made by, connected with or endorsed by NONECO, GCash or Maya. Check your official bill for the correct amount and due date.
 

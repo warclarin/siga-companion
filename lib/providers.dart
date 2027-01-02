@@ -21,7 +21,6 @@ import 'features/backup/backup_files.dart';
 import 'features/receipts/photo_picker.dart';
 import 'features/home_widget/home_widget.dart';
 import 'features/reminders/notification_service.dart';
-import 'features/scan/bill_reader.dart';
 
 /// Overridden in tests to fix the current time.
 final clockProvider = Provider<DateTime Function()>((ref) => DateTime.now);
@@ -45,8 +44,6 @@ final billsStoreProvider = Provider<BillsStore>((ref) => BillsStore());
 final receiptStoreProvider = Provider<ReceiptStore>(
   (ref) => const ReceiptStore(),
 );
-
-final billReaderProvider = Provider<BillReader>((ref) => const BillReader());
 
 final photoPickerProvider = Provider<PhotoPicker>((ref) => PhotoPicker());
 
@@ -307,7 +304,7 @@ class BillsNotifier extends _SavedListNotifier<Bill> {
     var unused = <String>{};
     await super._change((current) {
       final changed = change(current);
-      unused = receiptsOf(current).difference(receiptsOf(changed));
+      unused = billPhotosOf(current).difference(billPhotosOf(changed));
       return changed;
     });
     for (final name in unused) {
@@ -359,9 +356,10 @@ class BillsNotifier extends _SavedListNotifier<Bill> {
 final backupFilesProvider = Provider<BackupFiles>((ref) => const BackupFiles());
 
 /// The names of the photos that [bills] have.
-Set<String> receiptsOf(Iterable<Bill> bills) => {
+Set<String> billPhotosOf(Iterable<Bill> bills) => {
   for (final bill in bills)
-    if (bill.receipt.isNotEmpty) bill.receipt,
+    for (final name in [bill.photo, bill.receipt])
+      if (name.isNotEmpty) name,
 };
 
 /// The names of the photos that [accounts] have.
@@ -377,7 +375,7 @@ Future<void> deleteUnusedReceipts(ProviderContainer container) async {
     final bills = await container.read(billsProvider.future);
     final accounts = await container.read(accountsProvider.future);
     await container.read(receiptStoreProvider).keepOnly({
-      ...receiptsOf(bills),
+      ...billPhotosOf(bills),
       ...accountPhotosOf(accounts),
     });
   } catch (error) {
@@ -473,7 +471,11 @@ Future<void> restoreBackup(WidgetRef ref, Backup backup) async {
     ];
     final restored = <Bill>[];
     for (final bill in backup.bills) {
-      restored.add(bill.withReceipt(await write(bill.receipt)));
+      restored.add(
+        bill
+            .withPhoto(await write(bill.photo))
+            .withReceipt(await write(bill.receipt)),
+      );
     }
     await bills.replaceAll(restored);
   } catch (_) {

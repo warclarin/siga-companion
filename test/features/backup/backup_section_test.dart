@@ -322,6 +322,25 @@ void main() {
       expect(receipts.photos, {name: photo});
     });
 
+    testWidgets('the photo of a paper bill comes back too', (tester) async {
+      final file = Backup(
+        accounts: const [_rental],
+        bills: [
+          bill(
+            '12',
+            accountId: 'rental',
+            period: DateTime(2026, 12),
+            photo: 'paper.jpg',
+          ),
+        ],
+        savedAt: testNow,
+        photos: {'paper.jpg': photo},
+      ).encode();
+      await _pump(tester, FakeFiles(file), bills: [paid], receipts: receipts);
+      await restore(tester);
+      expect(receipts.photos, {(await savedBills()).single.photo: photo});
+    });
+
     testWidgets('a full phone keeps everything as it was', (tester) async {
       await _pump(
         tester,

@@ -14,8 +14,6 @@ import '../../providers.dart';
 import '../receipts/ask_photo.dart';
 import '../receipts/photo_picker.dart';
 import '../receipts/receipt_field.dart';
-import '../scan/bill_parser.dart';
-import '../scan/scan_section.dart';
 import 'month_dialog.dart';
 import 'number_input.dart';
 
@@ -48,23 +46,12 @@ class _BillFormState extends ConsumerState<BillForm> {
   late DateTime? _dueDate = widget.bill?.dueDate;
   late bool _paid = widget.bill?.paid ?? false;
   late DateTime? _paidDate = widget.bill?.paidDate;
-  late String _receipt = widget.bill?.receipt ?? '';
-
-  /// The photo that the saved bill has. Any other is deleted with the form.
-  late String _savedReceipt = _receipt;
-  late final ReceiptStore _receipts;
-
-  /// What went wrong with the last photo.
-  String? _photoError;
+  late final _photo = _FormPhoto(widget.bill?.photo ?? '');
+  late final _receipt = _FormPhoto(widget.bill?.receipt ?? '');
+  late final ReceiptStore _photos;
 
   /// A photo is on its way.
   bool _adding = false;
-
-  /// What was filled in from photos of the bill.
-  BillScan _scanned = const BillScan();
-  bool _reading = false;
-  String? _scanNote;
-  bool _monthPicked = false;
   bool _saving = false;
   String? _error;
 
@@ -90,13 +77,13 @@ class _BillFormState extends ConsumerState<BillForm> {
   @override
   void initState() {
     super.initState();
-    _receipts = ref.read(receiptStoreProvider);
+    _photos = ref.read(receiptStoreProvider);
   }
 
   @override
   void dispose() {
     // While saving, it is not known yet which photo stays.
-    if (!_saving) _dropUnsavedReceipt();
+    if (!_saving) _dropUnsavedPhotos();
     _amount.dispose();
     _kwh.dispose();
     _note.dispose();
@@ -130,11 +117,7 @@ class _BillFormState extends ConsumerState<BillForm> {
       first: _firstDate,
       last: _lastDate,
     );
-    if (month == null || !mounted) return;
-    _change(() {
-      _period = month;
-      _monthPicked = true;
-    });
+    if (month != null && mounted) _change(() => _period = month);
   }
 
   Future<void> _pickDueDate() async {
@@ -164,124 +147,53 @@ class _BillFormState extends ConsumerState<BillForm> {
     if (date != null && mounted) _change(() => _paidDate = date);
   }
 
-  void _dropUnsavedReceipt() {
-    if (_receipt != _savedReceipt) unawaited(_receipts.delete(_receipt));
+  void _dropUnsavedPhotos() {
+    _dropUnsaved(_photo);
+    _dropUnsaved(_receipt);
   }
 
-  /// Shows [name] as the receipt. The saved one stays until the bill is saved.
-  void _setReceipt(String name) {
-    _dropUnsavedReceipt();
+  void _dropUnsaved(_FormPhoto photo) {
+    if (photo.name != photo.saved) unawaited(_photos.delete(photo.name));
+  }
+
+  /// Shows [name] in the form. The saved one stays until the bill is saved.
+  void _setPhoto(_FormPhoto photo, String name) {
+    _dropUnsaved(photo);
     _change(() {
-      _receipt = name;
-      _photoError = null;
+      photo
+        ..name = name
+        ..error = null;
     });
   }
 
-  Future<void> _addReceipt() async {
+  Future<void> _addPhoto(_FormPhoto photo, String addLabel) async {
     setState(() => _adding = true);
     String? error;
     try {
       await withPhoto(
         context,
         ref,
-        title: _receipt.isEmpty ? 'Add receipt photo' : 'Replace photo',
-        purpose: PhotoUse.receipt,
+        title: photo.name.isEmpty ? addLabel : 'Replace photo',
+        purpose: PhotoUse.paper,
         use: (path) async {
-          final name = await _receipts.add(path);
+          final name = await _photos.add(path);
           // The user left the form in the meantime.
-          mounted ? _setReceipt(name) : await _receipts.delete(name);
+          mounted ? _setPhoto(photo, name) : await _photos.delete(name);
         },
       );
     } catch (e) {
-      debugPrint('Could not add the receipt: $e');
+      debugPrint('Could not add the photo: $e');
       error = 'The photo could not be added. Please try again.';
     }
     if (!mounted) return;
     setState(() {
       _adding = false;
-      if (error != null) _photoError = error;
+      if (error != null) photo.error = error;
     });
   }
-
-  Future<void> _scan() async {
-    setState(() {
-      _reading = true;
-      _scanNote = null;
-    });
-    String? note;
-    try {
-      await withPhoto(
-        context,
-        ref,
-        title: 'Scan bill',
-        purpose: PhotoUse.scan,
-        use: (path) async {
-          final lines = await ref.read(billReaderProvider).read(path);
-          if (!mounted) return;
-          final scan = parseBill(lines, today: _today);
-          note = scan.isEmpty
-              ? 'Nothing could be read from this photo. Try a clearer one, or '
-                    'type in the details.'
-              : _fill(scan)
-              ? 'Check these against your bill: ${_scannedNames.join(', ')}.'
-              : 'You already filled in what was read, so nothing was changed.';
-        },
-      );
-    } catch (error) {
-      debugPrint('Could not scan the bill: $error');
-      note = 'The photo could not be read. Try again, or type in the details.';
-    }
-    if (!mounted) return;
-    setState(() {
-      _reading = false;
-      _scanNote = note;
-    });
-  }
-
-  String? get _scannedAmount => _scanned.amount?.toStringAsFixed(2);
-  String? get _scannedKwh =>
-      _scanned.kwh == null ? null : numberText(_scanned.kwh!);
-
-  /// Puts what was read in the fields that are empty or still have what an
-  /// earlier photo put there. Anything else is the user's own, and stays. False
-  /// if nothing was put anywhere.
-  bool _fill(BillScan scan) {
-    bool isFree(TextEditingController field, String? scanned) =>
-        field.text.trim().isEmpty || field.text == scanned;
-    final month = _monthPicked ? null : scan.month;
-    final amount = isFree(_amount, _scannedAmount) ? scan.amount : null;
-    final dueDate = _dueDate == null || _dueDate == _scanned.dueDate
-        ? scan.dueDate
-        : null;
-    final kwh = isFree(_kwh, _scannedKwh) ? scan.kwh : null;
-    if (month == null && amount == null && dueDate == null && kwh == null) {
-      return false;
-    }
-    _scanned = BillScan(
-      month: month ?? _scanned.month,
-      amount: amount ?? _scanned.amount,
-      dueDate: dueDate ?? _scanned.dueDate,
-      kwh: kwh ?? _scanned.kwh,
-    );
-    if (amount != null) _amount.text = _scannedAmount!;
-    if (kwh != null) _kwh.text = _scannedKwh!;
-    _change(() {
-      _period = month ?? _period;
-      _dueDate = dueDate ?? _dueDate;
-    });
-    return true;
-  }
-
-  /// The fields that still have what was read.
-  List<String> get _scannedNames => [
-    if (_scanned.month != null && !_monthPicked) 'month',
-    if (_scanned.amount != null && _amount.text == _scannedAmount) 'amount',
-    if (_scanned.dueDate != null && _dueDate == _scanned.dueDate) 'due date',
-    if (_scanned.kwh != null && _kwh.text == _scannedKwh) 'kWh used',
-  ];
 
   Future<void> _submit() async {
-    if (_saving || _adding || _reading) return;
+    if (_saving || _adding) return;
     final invalid = _formKey.currentState!.validateGranularly();
     if (invalid.isNotEmpty) {
       // It can be out of view on a small screen.
@@ -294,8 +206,11 @@ class _BillFormState extends ConsumerState<BillForm> {
     });
     final messenger = ScaffoldMessenger.of(context);
     final error = await _saveBill();
-    if (error == null) _savedReceipt = _receipt;
-    if (!mounted) _dropUnsavedReceipt();
+    if (error == null) {
+      _photo.saved = _photo.name;
+      _receipt.saved = _receipt.name;
+    }
+    if (!mounted) _dropUnsavedPhotos();
     if (!mounted || !_isCurrent) {
       // From here on, closing the form takes care of the photo.
       _saving = false;
@@ -330,7 +245,8 @@ class _BillFormState extends ConsumerState<BillForm> {
       kwh: parseNumber(_kwh.text),
       paid: _paid,
       paidDate: _paidDate,
-      receipt: _receipt,
+      photo: _photo.name,
+      receipt: _receipt.name,
       note: _note.text.trim(),
     );
     try {
@@ -344,6 +260,17 @@ class _BillFormState extends ConsumerState<BillForm> {
           : 'The bill could not be saved. Please try again.';
     }
   }
+
+  List<Widget> _photoField(_FormPhoto photo, String title, String addLabel) => [
+    if (photo.error case final error?) ErrorMessage(error),
+    ReceiptField(
+      title: title,
+      addLabel: addLabel,
+      name: photo.name,
+      onAdd: _adding ? null : () => _addPhoto(photo, addLabel),
+      onRemove: () => _setPhoto(photo, ''),
+    ),
+  ];
 
   @override
   Widget build(BuildContext context) => Scaffold(
@@ -373,12 +300,7 @@ class _BillFormState extends ConsumerState<BillForm> {
                     if (_error case final error?)
                       ErrorMessage(error, key: _errorKey),
                     const Text('Only the month and the amount are needed.'),
-                    if (widget.bill == null)
-                      ScanSection(
-                        reading: _reading,
-                        onScan: _reading || _adding ? null : _scan,
-                        note: _scanNote,
-                      ),
+                    ..._photoField(_photo, 'Bill photo', 'Add bill photo'),
                     PickerField(
                       label: 'Month',
                       value: formatMonth(_period),
@@ -455,12 +377,7 @@ class _BillFormState extends ConsumerState<BillForm> {
                         onTap: _pickPaidDate,
                         onClear: () => _change(() => _paidDate = null),
                       ),
-                      if (_photoError case final error?) ErrorMessage(error),
-                      ReceiptField(
-                        name: _receipt,
-                        onAdd: _adding || _reading ? null : _addReceipt,
-                        onRemove: () => _setReceipt(''),
-                      ),
+                      ..._photoField(_receipt, 'Receipt', 'Add receipt photo'),
                     ],
                   ],
                 ),
@@ -473,7 +390,7 @@ class _BillFormState extends ConsumerState<BillForm> {
           child: SizedBox(
             width: double.infinity,
             child: FilledButton(
-              onPressed: _saving || _adding || _reading ? null : _submit,
+              onPressed: _saving || _adding ? null : _submit,
               child: Text(_saving ? 'Saving…' : 'Save bill'),
             ),
           ),
@@ -481,4 +398,18 @@ class _BillFormState extends ConsumerState<BillForm> {
       ],
     ),
   );
+}
+
+/// A photo while its bill is being edited.
+class _FormPhoto {
+  _FormPhoto(this.name) : saved = name;
+
+  /// Empty without a photo.
+  String name;
+
+  /// The photo that the saved bill has. Any other is deleted with the form.
+  String saved;
+
+  /// What went wrong with the last one.
+  String? error;
 }

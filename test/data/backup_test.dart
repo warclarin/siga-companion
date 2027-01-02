@@ -154,6 +154,29 @@ void main() {
       }
     });
 
+    test('the photo of the paper bill comes back too', () {
+      final back = Backup.decode(
+        Backup(
+          accounts: backup.accounts,
+          bills: [
+            backup.bills.first.withReceipt('a1.jpg').withPhoto('b2.jpg'),
+            backup.bills.last,
+          ],
+          savedAt: testNow,
+          photos: {'a1.jpg': photo, 'b2.jpg': Uint8List(3)},
+        ).encode(),
+      );
+      expect(back.photos.keys, ['a1.jpg', 'b2.jpg']);
+      expect(
+        (back.bills.first.photo, back.bills.first.receipt),
+        ('b2.jpg', 'a1.jpg'),
+      );
+      // Nor can a bill and its receipt be the same file.
+      final changed = photoJson();
+      changed['bills'][0]['photo'] = 'a1.jpg';
+      expect(receipts(decode(changed)).first, '');
+    });
+
     test('two bills never share a photo', () {
       final changed = photoJson();
       changed['bills'][1]['receipt'] = 'a1.jpg';

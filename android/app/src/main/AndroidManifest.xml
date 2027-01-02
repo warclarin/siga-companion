@@ -1,9 +1,4 @@
-<manifest xmlns:android="http://schemas.android.com/apk/res/android"
-    xmlns:tools="http://schemas.android.com/tools">
-    <!-- The text reader for paper bills works on the phone, but would also like to
-         report to Google how it is used. This app promises not to go online. -->
-    <uses-permission android:name="android.permission.INTERNET" tools:node="remove"/>
-    <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" tools:node="remove"/>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
     <!-- The phone forgets scheduled reminders when it restarts. This lets the app
          schedule them again. -->
     <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED"/>
@@ -75,17 +70,6 @@
                 android:name="android.appwidget.provider"
                 android:resource="@xml/bills_widget"/>
         </receiver>
-        <!-- What the text reader would send its reports with. Without these it does
-             not even collect them. -->
-        <service
-            android:name="com.google.android.datatransport.runtime.backends.TransportBackendDiscovery"
-            tools:node="remove"/>
-        <service
-            android:name="com.google.android.datatransport.runtime.scheduling.jobscheduling.JobInfoSchedulerService"
-            tools:node="remove"/>
-        <receiver
-            android:name="com.google.android.datatransport.runtime.scheduling.jobscheduling.AlarmManagerSchedulerBroadcastReceiver"
-            tools:node="remove"/>
         <!-- Don't delete the meta-data below.
              This is used by the Flutter tool to generate GeneratedPluginRegistrant.java -->
         <meta-data

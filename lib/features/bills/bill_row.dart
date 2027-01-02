@@ -16,6 +16,7 @@ class BillRow extends StatelessWidget {
     required this.onSetPaid,
     required this.onDelete,
     this.onShare,
+    this.onViewPhoto,
     this.onViewReceipt,
   });
 
@@ -28,6 +29,9 @@ class BillRow extends StatelessWidget {
 
   /// Null leaves "Share" out of the menu.
   final VoidCallback? onShare;
+
+  /// Null for a bill without a photo of the paper one.
+  final VoidCallback? onViewPhoto;
 
   /// Null for a bill without a photo of its receipt.
   final VoidCallback? onViewReceipt;
@@ -76,16 +80,24 @@ class BillRow extends StatelessWidget {
           ),
         ],
       ),
-      if (onViewReceipt case final onViewReceipt?)
+      if (onViewPhoto != null || onViewReceipt != null)
         Padding(
           padding: const EdgeInsets.fromLTRB(Gap.xs, 0, Gap.md, Gap.sm),
-          child: Align(
-            alignment: AlignmentDirectional.centerStart,
-            child: TextButton.icon(
-              onPressed: onViewReceipt,
-              icon: const Icon(Icons.receipt_long_outlined),
-              label: Text('Receipt'),
-            ),
+          child: Wrap(
+            children: [
+              if (onViewPhoto != null)
+                TextButton.icon(
+                  onPressed: onViewPhoto,
+                  icon: const Icon(Icons.image_outlined),
+                  label: const Text('Bill photo'),
+                ),
+              if (onViewReceipt != null)
+                TextButton.icon(
+                  onPressed: onViewReceipt,
+                  icon: const Icon(Icons.receipt_long_outlined),
+                  label: const Text('Receipt'),
+                ),
+            ],
           ),
         ),
       if (!bill.paid)

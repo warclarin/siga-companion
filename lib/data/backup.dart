@@ -54,7 +54,7 @@ class Backup {
   final List<Bill> bills;
   final DateTime savedAt;
 
-  /// By the name that [Bill.receipt] or [SavedAccount.photo] has.
+  /// By the name that a bill or an account has for it.
   final Map<String, Uint8List> photos;
 
   String encode() {
@@ -62,7 +62,7 @@ class Backup {
     final used = {
       for (final account in accounts) account.photo,
       for (final bill in bills)
-        if (ids.contains(bill.accountId)) bill.receipt,
+        if (ids.contains(bill.accountId)) ...[bill.photo, bill.receipt],
     };
     final text = const JsonEncoder.withIndent('  ').convert({
       'app': _app,
@@ -115,30 +115,20 @@ class Backup {
         name: _photo(name, photo),
     };
     final used = <String>{};
+    // A bill matters more than a photo that is not there. And two with the same
+    // photo would lose it together.
+    String own(String name) =>
+        included.containsKey(name) && used.add(name) ? name : '';
     return Backup(
       accounts: [
         for (final a in accounts)
-          switch (_account(a)) {
-            final account
-                when account.photo.isEmpty ||
-                    included.containsKey(account.photo) &&
-                        used.add(account.photo) =>
-              account,
-            final account => account.withPhoto(''),
-          },
+          if (_account(a) case final account)
+            account.withPhoto(own(account.photo)),
       ],
       bills: [
         for (final b in bills)
-          switch (Bill.fromJson(b as Map<String, dynamic>)) {
-            final bill when bill.receipt.isEmpty => bill,
-            // Its own photo. Two bills with the same one would lose it together.
-            final bill
-                when included.containsKey(bill.receipt) &&
-                    used.add(bill.receipt) =>
-              bill,
-            // The bill matters more than a photo that is not there.
-            final bill => bill.withReceipt(''),
-          },
+          if (Bill.fromJson(b as Map<String, dynamic>) case final bill)
+            bill.withPhoto(own(bill.photo)).withReceipt(own(bill.receipt)),
       ],
       savedAt: savedAt,
       photos: included..removeWhere((name, _) => !used.contains(name)),

@@ -11,6 +11,7 @@ class Bill {
     this.kwh,
     this.paid = false,
     this.paidDate,
+    this.photo = '',
     this.receipt = '',
     this.note = '',
   }) : period = DateTime(period.year, period.month);
@@ -33,6 +34,7 @@ class Bill {
         kwh: (json['kwh'] as num?)?.toDouble(),
         paid: json['paid'] == true,
         paidDate: _readDay(json['paidDate']),
+        photo: json['photo'] as String? ?? '',
         receipt: json['receipt'] as String? ?? '',
         note: json['note'] as String? ?? '',
       ),
@@ -49,6 +51,10 @@ class Bill {
   final double? kwh;
   final bool paid;
   final DateTime? paidDate;
+
+  /// The file name of a photo of the paper bill, kept by receipt_store.dart.
+  /// Empty without one.
+  final String photo;
 
   /// The file name of a photo of the receipt, kept by receipt_store.dart. Empty
   /// without one.
@@ -68,10 +74,17 @@ class Bill {
   /// bill is paid.
   Bill markUnpaid() => _withPayment(false, null);
 
+  Bill withPhoto(String photo) => _withPayment(paid, paidDate, photo: photo);
+
   Bill withReceipt(String receipt) =>
       _withPayment(paid, paidDate, receipt: receipt);
 
-  Bill _withPayment(bool paid, DateTime? paidDate, {String? receipt}) => Bill(
+  Bill _withPayment(
+    bool paid,
+    DateTime? paidDate, {
+    String? photo,
+    String? receipt,
+  }) => Bill(
     id: id,
     accountId: accountId,
     period: period,
@@ -80,6 +93,7 @@ class Bill {
     kwh: kwh,
     paid: paid,
     paidDate: paidDate,
+    photo: photo ?? this.photo,
     receipt: receipt ?? this.receipt,
     note: note,
   );
@@ -93,6 +107,7 @@ class Bill {
     'kwh': kwh,
     'paid': paid,
     'paidDate': _day(paidDate),
+    'photo': photo,
     'receipt': receipt,
     'note': note,
   };

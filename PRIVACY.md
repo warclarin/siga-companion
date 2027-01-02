@@ -34,8 +34,7 @@ Only when you choose it:
 ## Photos
 
 You take or pick photos with your phone's own camera or photo app. SIGA
-Companion only gets the photo you choose. When you scan a bill, its text is
-read on your phone and the scanned photo is deleted afterwards.
+Companion only gets the photo you choose, and keeps a copy in its own storage.
 
 ## Notifications and the home screen widget
 

@@ -3,14 +3,20 @@ import 'package:material_ui/material_ui.dart';
 import '../../core/theme.dart';
 import 'receipt_screen.dart';
 
-/// The receipt of a bill in its form: a button to add a photo, or the photo.
+/// A photo in the form of a bill: a button to add it, or the photo itself.
 class ReceiptField extends StatelessWidget {
   const ReceiptField({
     super.key,
+    required this.title,
+    required this.addLabel,
     required this.name,
     required this.onAdd,
     required this.onRemove,
   });
+
+  /// What it is a photo of.
+  final String title;
+  final String addLabel;
 
   /// Empty without a photo.
   final String name;
@@ -27,7 +33,7 @@ class ReceiptField extends StatelessWidget {
         child: TextButton.icon(
           onPressed: onAdd,
           icon: const Icon(Icons.add_a_photo_outlined),
-          label: const Text('Add receipt photo'),
+          label: Text(addLabel),
         ),
       );
     }
@@ -35,17 +41,17 @@ class ReceiptField extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text('Receipt', style: Theme.of(context).textTheme.titleMedium),
+        Text(title, style: Theme.of(context).textTheme.titleMedium),
         const SizedBox(height: Gap.sm),
         Semantics(
           button: true,
-          label: 'View receipt',
+          label: 'View ${title.toLowerCase()}',
           child: Material(
             color: scheme.surfaceContainerHighest,
             borderRadius: BorderRadius.circular(Corner.md),
             clipBehavior: Clip.antiAlias,
             child: InkWell(
-              onTap: () => openReceipt(context, name),
+              onTap: () => openPhoto(context, name, title: title),
               child: SizedBox(
                 width: 120,
                 height: 120,
@@ -66,7 +72,7 @@ class ReceiptField extends StatelessWidget {
         Wrap(
           children: [
             TextButton(
-              onPressed: () => openReceipt(context, name),
+              onPressed: () => openPhoto(context, name, title: title),
               child: const Text('View photo'),
             ),
             TextButton(onPressed: onAdd, child: const Text('Replace photo')),

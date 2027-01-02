@@ -5,9 +5,9 @@ release notes on GitHub. Keep each point on one line, because GitHub shows every
 
 ## 1.3.0
 
-Receipts beside your bills, and what you owe on your home screen.
+Your paper bills and receipts in one place, and what you owe on your home screen.
 
-- Scan a paper bill: take a photo and the app fills in the month, amount, due date and kWh it can read. Check them before you save.
+- Attach a photo of the paper bill, and open it from the list whenever you need it.
 - Keep a photo of the receipt with a paid bill.
 - Give each account its own icon, or a photo of the house.
 - New home screen widget with what you owe and what is due next.
@@ -15,7 +15,6 @@ Receipts beside your bills, and what you owe on your home screen.
 - Year overview on Home adds up all your accounts, and shows each one's part of the total.
 - Home reminds you to save a backup if you have none, or an old one. Backups now include your photos.
 - Backups from 1.2.0 can still be restored. Backups from this version need 1.3.0 or newer.
-- The download is larger, because reading a paper bill happens on your phone and not on the internet.
 
 ## 1.2.0
 

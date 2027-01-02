@@ -27,9 +27,8 @@ using more electricity than last month.
 **It is read.** Set the day your meter is usually read, and get a reminder on that
 day. If the month ends without a bill, the app reminds you to add it.
 
-**It arrives.** Tap *Scan bill* and take a photo of it, then check what the app
-filled in. Or type in the month and the amount yourself. The due date, the kWh
-and a note are optional.
+**It arrives.** Type in the month and the amount. The due date, the kWh, a note
+and a photo of the paper bill are optional.
 
 **It's due.** Home adds up what you owe across all your accounts and points out
 what is overdue. You get a reminder 3 days before a bill is due, and on the day.
@@ -80,7 +79,7 @@ Even with notifications off, Home shows which accounts are still missing a bill.
 ## Your bills stay yours
 
 No sign-up, no ads, and no internet access: the app doesn't ask Android for it.
-Everything you type stays on your phone. Scanned bills are read on the phone too.
+Everything you type stays on your phone.
 
 That also means there is no copy anywhere else unless you make one. In
 **Settings → Backup** you can save all your accounts, bills and photos to a
@@ -94,9 +93,7 @@ the app or clearing its data deletes them.
 
 ## Good to know
 
-- You scan or type in your bills yourself. The app doesn't fetch them.
-- Scanning fills in only what it can read clearly. Always check it against the
-  paper bill.
+- You type in your bills yourself. The app doesn't fetch them.
 - It can't see payments you make in GCash or Maya, so mark each bill as paid.
 - The cost per kWh is the whole bill divided by its kWh, not your official rate.
 
@@ -125,7 +122,7 @@ flutter analyze && flutter test
 
 | Folder | What is in it |
 |---|---|
-| `lib/features/` | The screens: accounts, bills, scanning, receipts, payment, usage, year, sharing, reminders, backup, settings |
+| `lib/features/` | The screens: accounts, bills, photos of bills and receipts, payment, usage, year, sharing, reminders, backup, settings |
 | `lib/data/` | Bills and accounts, and how they are saved on the phone |
 | `lib/core/` | Theme, logo, date and peso formats, shared widgets |
 | `lib/providers.dart` | App state, and totals such as what is owed |

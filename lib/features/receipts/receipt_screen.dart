@@ -9,17 +9,22 @@ const _missing =
     'This photo is no longer on your phone. You can remove it from the bill and '
     'add another.';
 
-/// Shows the receipt with this [name] on the whole screen.
-Future<void> openReceipt(BuildContext context, String name) => Navigator.push(
+/// Shows the photo with this [name] on the whole screen, under [title].
+Future<void> openPhoto(
+  BuildContext context,
+  String name, {
+  required String title,
+}) => Navigator.push(
   context,
-  MaterialPageRoute<void>(builder: (_) => ReceiptScreen(name)),
+  MaterialPageRoute<void>(builder: (_) => ReceiptScreen(name, title: title)),
 );
 
-/// A receipt to look at closely: pinch or double tap to zoom.
+/// A paper bill or receipt to look at closely: pinch or double tap to zoom.
 class ReceiptScreen extends StatefulWidget {
-  const ReceiptScreen(this.name, {super.key});
+  const ReceiptScreen(this.name, {super.key, required this.title});
 
   final String name;
+  final String title;
 
   @override
   State<ReceiptScreen> createState() => _ReceiptScreenState();
@@ -52,7 +57,7 @@ class _ReceiptScreenState extends State<ReceiptScreen> {
 
   @override
   Widget build(BuildContext context) => Scaffold(
-    appBar: AppBar(title: const Text('Receipt')),
+    appBar: AppBar(title: Text(widget.title)),
     body: SafeArea(
       child: GestureDetector(
         onDoubleTapDown: (details) => _tapped = details.localPosition,
@@ -109,7 +114,7 @@ class ReceiptPhoto extends ConsumerWidget {
           photo,
           fit: fit,
           cacheWidth: width,
-          semanticLabel: 'Photo of the receipt',
+          semanticLabel: 'Photo',
           errorBuilder: (_, _, _) => missing,
         ),
         AsyncData() || AsyncError() => missing,
