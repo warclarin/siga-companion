@@ -8,6 +8,7 @@ import '../../core/widgets/surfaces.dart';
 import '../../data/models/bill.dart';
 import '../../data/year_summary.dart';
 import '../../providers.dart';
+import 'year_view.dart';
 
 /// What one account's bills came to in a year.
 class YearTab extends ConsumerWidget {
@@ -20,129 +21,40 @@ class YearTab extends ConsumerWidget {
     value: ref.watch(usageSeriesForAccountProvider(accountId)),
     onRetry: () => ref.invalidate(billsProvider),
     errorMessage: 'Could not load your year.',
-    builder: (bills) => bills.isEmpty
-        ? const Center(
-            child: SingleChildScrollView(
-              child: EmptyState(
-                icon: Icons.calendar_month_outlined,
-                title: 'No bills yet',
-                message:
-                    'Add your bills, and their total for each year will show '
-                    'here.',
-              ),
-            ),
-          )
-        : _Year(bills: bills),
+    builder: (bills) => YearView(
+      bills: bills,
+      builder: (year) => _sections(YearSummary.of(bills, year)),
+    ),
   );
-}
 
-class _Year extends StatefulWidget {
-  const _Year({required this.bills});
-
-  /// Not empty.
-  final List<Bill> bills;
-
-  @override
-  State<_Year> createState() => _YearState();
-}
-
-class _YearState extends State<_Year> {
-  /// Null until the user picks one.
-  int? _chosen;
-
-  @override
-  Widget build(BuildContext context) {
-    final years = yearsWithBills(widget.bills);
-    // The chosen year is gone once its last bill is deleted.
-    final year = years.contains(_chosen) ? _chosen! : years.last;
-    final summary = YearSummary.of(widget.bills, year);
-    return SingleChildScrollView(
-      padding: const EdgeInsets.all(Gap.md) + MediaQuery.paddingOf(context),
+  List<Widget> _sections(YearSummary summary) => [
+    HeroPanel(child: _Total(summary)),
+    const SizedBox(height: Gap.md),
+    AppCard(child: _Facts(summary)),
+    if (summary.comparison case (:final months, :final change)) ...[
+      const SizedBox(height: Gap.xl),
+      YearComparison(
+        lastYear: summary.year - 1,
+        change: change,
+        note: months == 1
+            ? 'Compares the 1 month that has a bill in both years.'
+            : 'Compares the $months months that have a bill in both years.',
+      ),
+    ],
+    const SizedBox(height: Gap.xl),
+    SectionHeader('Bills in ${summary.year}'),
+    AppCard(
+      padding: EdgeInsets.zero,
       child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          if (years.length > 1) ...[
-            _YearPicker(
-              years: years,
-              year: year,
-              onChoose: (year) => setState(() => _chosen = year),
-            ),
-            const SizedBox(height: Gap.sm),
+          for (final (i, month) in summary.months.indexed) ...[
+            if (i > 0) const Divider(indent: Gap.md, endIndent: Gap.md),
+            _Month(bill: month.bill, change: month.change),
           ],
-          HeroPanel(child: _Total(summary)),
-          const SizedBox(height: Gap.md),
-          AppCard(child: _Facts(summary)),
-          if (summary.comparison case final comparison?) ...[
-            const SizedBox(height: Gap.xl),
-            SectionHeader('Compared with ${year - 1}'),
-            AppCard(
-              child: _Comparison(
-                lastYear: year - 1,
-                months: comparison.months,
-                change: comparison.change,
-              ),
-            ),
-          ],
-          const SizedBox(height: Gap.xl),
-          SectionHeader('Bills in $year'),
-          AppCard(
-            padding: EdgeInsets.zero,
-            child: Column(
-              children: [
-                for (final (i, month) in summary.months.indexed) ...[
-                  if (i > 0) const Divider(indent: Gap.md, endIndent: Gap.md),
-                  _Month(bill: month.bill, change: month.change),
-                ],
-              ],
-            ),
-          ),
         ],
       ),
-    );
-  }
-}
-
-/// Steps through the years that have a bill.
-class _YearPicker extends StatelessWidget {
-  const _YearPicker({
-    required this.years,
-    required this.year,
-    required this.onChoose,
-  });
-
-  /// Oldest first.
-  final List<int> years;
-  final int year;
-  final ValueChanged<int> onChoose;
-
-  Widget _button(String tooltip, IconData icon, int index) => IconButton(
-    tooltip: tooltip,
-    icon: Icon(icon),
-    onPressed: index < 0 || index >= years.length
-        ? null
-        : () => onChoose(years[index]),
-  );
-
-  @override
-  Widget build(BuildContext context) {
-    final index = years.indexOf(year);
-    return Row(
-      children: [
-        _button('Earlier year', Icons.chevron_left, index - 1),
-        Expanded(
-          child: Semantics(
-            liveRegion: true,
-            child: Text(
-              '$year',
-              style: Theme.of(context).textTheme.titleLarge,
-              textAlign: TextAlign.center,
-            ),
-          ),
-        ),
-        _button('Later year', Icons.chevron_right, index + 1),
-      ],
-    );
-  }
+    ),
+  ];
 }
 
 class _Total extends StatelessWidget {
@@ -203,38 +115,6 @@ class _Facts extends StatelessWidget {
   }
 }
 
-class _Comparison extends StatelessWidget {
-  const _Comparison({
-    required this.lastYear,
-    required this.months,
-    required this.change,
-  });
-
-  final int lastYear;
-  final int months;
-  final AmountChange change;
-
-  @override
-  Widget build(BuildContext context) {
-    final text = Theme.of(context).textTheme;
-    return MergeSemantics(
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        spacing: Gap.xs,
-        children: [
-          Text(_describe(change, 'in $lastYear'), style: text.titleMedium),
-          Text(
-            months == 1
-                ? 'Compares the 1 month that has a bill in both years.'
-                : 'Compares the $months months that have a bill in both years.',
-            style: text.bodySmall,
-          ),
-        ],
-      ),
-    );
-  }
-}
-
 class _Month extends StatelessWidget {
   const _Month({required this.bill, required this.change});
 
@@ -260,7 +140,7 @@ class _Month extends StatelessWidget {
             ),
             if (change case final change?)
               Text(
-                _describe(change, formatMonth(lastYear)),
+                describeChange(change, formatMonth(lastYear)),
                 style: text.bodySmall,
               ),
           ],
@@ -268,17 +148,4 @@ class _Month extends StatelessWidget {
       ),
     );
   }
-}
-
-/// "₱200.00 more than Dec 2025 (+10%)".
-String _describe(AmountChange change, String before) {
-  final size = formatPeso(change.difference.abs());
-  if (size == formatPeso(0)) return 'Same as $before';
-  final more = change.difference > 0;
-  final percent = switch (change.percent?.round()) {
-    null => '',
-    0 => ' (under 1%)',
-    final percent => ' (${more ? '+' : ''}$percent%)',
-  };
-  return '$size ${more ? 'more' : 'less'} than $before$percent';
 }

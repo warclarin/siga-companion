@@ -11,6 +11,7 @@ import '../../providers.dart';
 import '../bills/bill_form.dart';
 import '../reminders/reminder_cards.dart';
 import '../settings/settings_screen.dart';
+import '../year/year_overview_screen.dart';
 import 'account_card.dart';
 import 'accounts_hero.dart';
 import 'add_account_screen.dart';
@@ -152,9 +153,44 @@ class _Accounts extends StatelessWidget {
             padding: EdgeInsets.only(top: i == 0 ? 0 : 12),
             child: AccountCard(account: account),
           ),
+        _YearOverviewButton(accounts),
       ],
     ),
   );
+}
+
+/// Only when there is something to add up.
+class _YearOverviewButton extends ConsumerWidget {
+  const _YearOverviewButton(this.accounts);
+
+  final List<SavedAccount> accounts;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final ids = {for (final account in accounts) account.id};
+    final bills = ref.watch(billsProvider).requireValue;
+    if (ids.length < 2 || !bills.any((bill) => ids.contains(bill.accountId))) {
+      return const SizedBox.shrink();
+    }
+    return Padding(
+      padding: const EdgeInsets.only(top: Gap.sm),
+      child: Center(
+        child: TextButton.icon(
+          onPressed: () {
+            ScaffoldMessenger.of(context).clearSnackBars();
+            Navigator.push(
+              context,
+              MaterialPageRoute<void>(
+                builder: (_) => const YearOverviewScreen(),
+              ),
+            );
+          },
+          icon: const Icon(Icons.calendar_month_outlined),
+          label: const Text('Year overview'),
+        ),
+      ),
+    );
+  }
 }
 
 class _BottomBar extends StatelessWidget {

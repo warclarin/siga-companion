@@ -5,12 +5,15 @@ import '../../core/format.dart';
 import '../../core/theme.dart';
 import '../../core/widgets/actions.dart';
 import '../../core/widgets/surfaces.dart';
+import '../../data/backup_status.dart';
 import '../../data/models/saved_account.dart';
 import '../../data/reminders.dart';
 import '../../providers.dart';
+import '../backup/save_backup.dart';
 
 /// At most one card for the home screen: a month without a bill, or else the
-/// offer to turn on reminders. Only for use once the bills have loaded.
+/// offer to turn on reminders, or else a missing or old backup. Only for use
+/// once the bills have loaded.
 class ReminderCards extends ConsumerWidget {
   const ReminderCards({
     super.key,
@@ -51,7 +54,7 @@ class ReminderCards extends ConsumerWidget {
     }
     final canRemind =
         bills.isNotEmpty || accounts.any((a) => a.readingDay != null);
-    if (settings.answered || !canRemind) return const SizedBox.shrink();
+    if (settings.answered || !canRemind) return _BackupCard(accounts);
     return _ActionCard(
       icon: Icons.notifications_outlined,
       title: 'Get reminded about your bills',
@@ -95,6 +98,60 @@ class ReminderCards extends ConsumerWidget {
               : 'Reminders are off. You can turn them on in Settings.',
         ),
       ),
+    );
+  }
+}
+
+/// Suggests saving a backup, when there is none or it is old.
+class _BackupCard extends ConsumerStatefulWidget {
+  const _BackupCard(this.accounts);
+
+  final List<SavedAccount> accounts;
+
+  @override
+  ConsumerState<_BackupCard> createState() => _BackupCardState();
+}
+
+class _BackupCardState extends ConsumerState<_BackupCard> {
+  bool _busy = false;
+
+  Future<void> _save() async {
+    // A second tap would open a second file picker.
+    if (_busy) return;
+    _busy = true;
+    final messenger = ScaffoldMessenger.of(context)..clearSnackBars();
+    final message = await saveBackup(ref);
+    _busy = false;
+    if (message == null) return;
+    messenger.showSnackBar(SnackBar(content: Text(message)));
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final today = ref.watch(todayProvider);
+    final status = ref.watch(backupStatusProvider).value;
+    if (status == null ||
+        !needsBackup(
+          today,
+          accounts: widget.accounts,
+          bills: ref.watch(billsProvider).requireValue,
+          status: status,
+        )) {
+      return const SizedBox.shrink();
+    }
+    return _ActionCard(
+      icon: Icons.save_alt,
+      title: switch (status.lastBackup) {
+        final date? =>
+          'Your last backup is ${backupMonths(date, today)} months old',
+        null => 'Your bills have no backup',
+      },
+      message: 'Keep a copy in case you lose or change your phone.',
+      dismiss: 'Not now',
+      onDismiss: () =>
+          saveOrWarn(context, ref.read(backupStatusProvider.notifier).hide),
+      action: 'Save a backup',
+      onAction: _save,
     );
   }
 }

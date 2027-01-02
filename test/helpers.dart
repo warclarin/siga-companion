@@ -7,6 +7,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:siga_companion/app.dart';
 import 'package:siga_companion/core/theme.dart';
+import 'package:siga_companion/data/backup_status.dart';
 import 'package:siga_companion/data/models/bill.dart';
 import 'package:siga_companion/data/models/saved_account.dart';
 import 'package:siga_companion/data/reminders.dart';
@@ -97,6 +98,7 @@ Future<void> pumpApp(
   DateTime Function()? clock,
   FakeNotifications? notifications,
   ReminderSettings reminders = const ReminderSettings(answered: true),
+  BackupStatus backup = const BackupStatus(),
   List<Override> overrides = const [],
 }) async {
   String encode(List<Map<String, dynamic>> items) =>
@@ -105,6 +107,7 @@ Future<void> pumpApp(
     'saved_accounts': encode([for (final a in accounts) a.toJson()]),
     'saved_bills': rawBills ?? encode([for (final b in bills) b.toJson()]),
     'reminder_settings': jsonEncode(reminders.toJson()),
+    'backup_status': jsonEncode(backup.toJson()),
   });
   // Drops the state of an app shown before in the same test.
   await tester.pumpWidget(const SizedBox());
