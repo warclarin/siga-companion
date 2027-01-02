@@ -224,7 +224,7 @@ class _PaymentSheetState extends ConsumerState<_PaymentSheet> {
                 FilledButton(
                   onPressed: _busy ? null : _markPaid,
                   child: Text(
-                    t('Mark as paid', 'Markahang bayad na'),
+                    t('Mark as paid', 'Nabayaran na'),
                     textAlign: TextAlign.center,
                   ),
                 ),

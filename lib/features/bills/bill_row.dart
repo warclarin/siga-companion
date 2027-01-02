@@ -134,7 +134,7 @@ class _UnpaidActions extends StatelessWidget {
       style: quietButtonStyle(context).merge(style),
       onPressed: onMarkPaid,
       child: Text(
-        t('Mark as paid', 'Markahang bayad na'),
+        t('Mark as paid', 'Nabayaran na'),
         textAlign: TextAlign.center,
       ),
     );

@@ -158,7 +158,7 @@ class _Accounts extends StatelessWidget {
           action: TextButton.icon(
             onPressed: () => _addAccount(context),
             icon: const Icon(Icons.add),
-            label: Text(t('Add account', 'Magdagdag ng account')),
+            label: Text(t('Add account', 'Magdagdag')),
           ),
         ),
         for (final (i, account) in accounts.indexed)
