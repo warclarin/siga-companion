@@ -12,7 +12,9 @@ import 'data/models/saved_account.dart';
 import 'data/reminder_store.dart';
 import 'data/reminders.dart';
 import 'data/theme_store.dart';
+import 'data/widget_pages.dart';
 import 'features/backup/backup_files.dart';
+import 'features/home_widget/home_widget.dart';
 import 'features/reminders/notification_service.dart';
 
 /// Overridden in tests to fix the current time.
@@ -152,6 +154,30 @@ class _Scheduler {
       }
     }
     _busy = false;
+  }
+}
+
+/// Hands the home screen widget new texts whenever accounts or bills change, and
+/// when the app starts. The app keeps this running.
+final homeWidgetUpdateProvider = Provider<void>((ref) {
+  final accounts = ref.watch(accountsProvider);
+  final bills = ref.watch(billsProvider);
+  final pages = switch ((accounts, bills)) {
+    (AsyncError(), _) || (_, AsyncError()) => unreadablePages,
+    (AsyncData(value: final accounts), AsyncData(value: final bills)) =>
+      widgetPages(accounts, bills),
+    // The widget keeps what it has while something is loading.
+    _ => null,
+  };
+  if (pages != null) _showOnWidget(ref.watch(homeWidgetProvider), pages);
+});
+
+Future<void> _showOnWidget(HomeWidget widget, List<WidgetPage> pages) async {
+  try {
+    await widget.show(pages);
+  } catch (error) {
+    // Bills matter more than the widget. The next change tries again.
+    debugPrint('The widget could not be updated: $error');
   }
 }
 

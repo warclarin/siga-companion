@@ -5,6 +5,7 @@ import '../../core/theme.dart';
 import '../../core/widgets/surfaces.dart';
 import '../../data/models/bill.dart';
 import '../../data/models/saved_account.dart';
+import '../../data/next_due.dart';
 import '../../providers.dart';
 import '../bills/overdue_pill.dart';
 import '../bills/spending_trend.dart';
@@ -53,20 +54,9 @@ class AccountsHero extends ConsumerWidget {
 /// "Home is due in 2 days", for the bill to pay next. Null when no unpaid bill
 /// has a due date still to come.
 String? nextDue(List<SavedAccount> accounts, List<Bill> bills, DateTime today) {
-  final dates = [
-    for (final bill in bills)
-      if (!bill.paid && !isOverdue(bill, today)) ?bill.dueDate,
-  ]..sort();
-  if (dates.isEmpty) return null;
-  final date = dates.first;
-  final names = [
-    for (final account in accounts)
-      if (bills.any(
-        (bill) =>
-            !bill.paid && bill.accountId == account.id && bill.dueDate == date,
-      ))
-        account.nickname,
-  ];
+  final next = nextDueDate(accounts, bills, today);
+  if (next == null) return null;
+  final (:date, :names) = next;
   final who = switch (names) {
     [final name] => '$name is',
     [final name, final other] => '$name and $other are',

@@ -1,0 +1,49 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The home screen widget. What it says about bills comes from
+     lib/data/widget_pages.dart. -->
+<resources>
+    <string name="widget_name">Unpaid bills</string>
+    <string name="widget_description">What you owe on all your accounts, and what is due next.</string>
+    <string name="widget_open_app">Open the app</string>
+    <string name="widget_open_app_detail">Your bills will show here.</string>
+    <!-- The example in the widget picker. -->
+    <string name="widget_example_label">Total unpaid</string>
+    <string name="widget_example_amount">₱2,450.00</string>
+    <string name="widget_example_overdue">1 bill overdue</string>
+    <string name="widget_example_due">Due Jan 4: Home</string>
+
+    <!-- heroLight, hero and onHero; keep them the same as in lib/core/theme.dart. -->
+    <color name="widget_gold_light">#FFFFD42E</color>
+    <color name="widget_gold">#FFF99A1C</color>
+    <color name="widget_text">#FF231F1A</color>
+
+    <dimen name="widget_corner">24dp</dimen>
+
+    <style name="WidgetPanel">
+        <item name="android:layout_width">match_parent</item>
+        <item name="android:layout_height">match_parent</item>
+        <item name="android:background">@drawable/widget_background</item>
+        <item name="android:gravity">center_vertical</item>
+        <item name="android:orientation">vertical</item>
+        <item name="android:paddingStart">16dp</item>
+        <item name="android:paddingEnd">16dp</item>
+        <item name="android:paddingTop">12dp</item>
+        <item name="android:paddingBottom">12dp</item>
+    </style>
+    <style name="WidgetLine">
+        <item name="android:layout_width">match_parent</item>
+        <item name="android:layout_height">wrap_content</item>
+        <item name="android:ellipsize">end</item>
+        <item name="android:maxLines">1</item>
+        <item name="android:textColor">@color/widget_text</item>
+        <item name="android:textSize">14sp</item>
+    </style>
+    <style name="WidgetHeadline" parent="WidgetLine">
+        <item name="android:layout_height">0dp</item>
+        <item name="android:layout_weight">1</item>
+        <item name="android:gravity">center_vertical|start</item>
+        <item name="android:includeFontPadding">false</item>
+        <item name="android:textSize">22sp</item>
+        <item name="android:textStyle">bold</item>
+    </style>
+</resources>

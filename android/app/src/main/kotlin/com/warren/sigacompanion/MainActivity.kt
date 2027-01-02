@@ -16,6 +16,7 @@ class MainActivity : FlutterActivity() {
 
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
         super.configureFlutterEngine(flutterEngine)
+        BillsWidget.connect(applicationContext, flutterEngine.dartExecutor.binaryMessenger)
         // Opens another app by its package name. Used by wallet_service.dart.
         MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "com.warren.sigacompanion/apps")
             .setMethodCallHandler { call, result ->

@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Keep these the same as in lib/core/theme.dart. -->
+<resources>
+    <color name="widget_gold_light">#FFF2B822</color>
+    <color name="widget_gold">#FFDB7A12</color>
+    <color name="widget_text">#FF1E1509</color>
+</resources>
