@@ -32,22 +32,32 @@ final _fill = find.descendant(
   matching: find.byKey(UsageBar.fillKey),
 );
 
-/// The length of each bar as a share of the space it has, top to bottom.
+/// The height of each column as a share of the space it has, oldest first.
 List<double> _shares(WidgetTester tester) => [
   for (var i = 0; i < _fill.evaluate().length; i++)
-    tester.getSize(_fill.at(i)).width /
-        tester.getSize(find.byType(UsageBar).at(i)).width,
+    tester.getSize(_fill.at(i)).height / 160,
 ];
 
-/// What a screen reader says for each month, top to bottom.
+/// What a screen reader says for each month, left to right.
 List<String> _months(WidgetTester tester) {
   final rows = find.bySemanticsLabel(RegExp(r'^\w{3} \d{4}: '));
   final count = rows.evaluate().length;
-  final tops = [for (var i = 0; i < count; i++) tester.getTopLeft(rows.at(i))];
-  expect(tops, [...tops]..sort((a, b) => a.dy.compareTo(b.dy)));
+  final lefts = [
+    for (var i = 0; i < count; i++) tester.getTopLeft(rows.at(i)).dx,
+  ];
+  expect(lefts, [...lefts]..sort());
   return [
     for (var i = 0; i < count; i++) tester.getSemantics(rows.at(i)).label,
   ];
+}
+
+/// Taps the column [index] from the left.
+Future<void> _tap(WidgetTester tester, int index) async {
+  final column = find.byType(UsageBar).at(index);
+  await tester.ensureVisible(column);
+  await tester.pumpAndSettle();
+  await tester.tapAt(tester.getBottomLeft(column) + const Offset(4, -4));
+  await tester.pumpAndSettle();
 }
 
 double _contrast(Color a, Color b) {
@@ -65,45 +75,55 @@ void main() {
         bill('d', period: DateTime(2026, 12), kwh: 200, amount: 2300.5),
       ]);
 
+      // The latest month first, then any month that is tapped.
+      expect(find.text('Dec 2026'), findsOneWidget);
+      expect(find.text('₱2,300.50'), findsOneWidget);
+      expect(find.text('₱11.50 per kWh'), findsOneWidget);
+      await _tap(tester, 0);
+      expect(find.text('Dec 2026'), findsNothing);
       expect(find.text('Nov 2026'), findsOneWidget);
       expect(find.text('100 kWh'), findsOneWidget);
       expect(find.text('₱1,250.00'), findsOneWidget);
       expect(find.text('₱12.50 per kWh'), findsOneWidget);
-      expect(find.text('₱2,300.50'), findsOneWidget);
-      expect(find.text('₱11.50 per kWh'), findsOneWidget);
+      expect(find.text('Average 150 kWh'), findsOneWidget);
+      expect(find.text('Jul 2026 – Dec 2026'), findsOneWidget);
       expect(find.textContaining('rough figure'), findsOneWidget);
       expect(_months(tester), [
-        'Dec 2026: 200 kWh. The bill was ₱2,300.50, about ₱11.50 per kWh.',
         'Nov 2026: 100 kWh. The bill was ₱1,250.00, about ₱12.50 per kWh.',
+        'Dec 2026: 200 kWh. The bill was ₱2,300.50, about ₱11.50 per kWh.',
       ]);
     });
 
-    testWidgets('bars start at zero and the highest month fills the width', (
-      tester,
-    ) async {
-      await _pump(tester, _monthly([50, 200, 100]));
+    testWidgets(
+      'columns start at zero and the highest month fills the height',
+      (tester) async {
+        await _pump(tester, _monthly([50, 200, 100]));
 
-      final [third, second, first] = _shares(tester);
-      expect(first, moreOrLessEquals(0.25, epsilon: 0.01));
-      expect(second, moreOrLessEquals(1, epsilon: 0.01));
-      expect(third, moreOrLessEquals(0.5, epsilon: 0.01));
-    });
+        final [first, second, third] = _shares(tester);
+        expect(first, moreOrLessEquals(0.25, epsilon: 0.01));
+        expect(second, moreOrLessEquals(1, epsilon: 0.01));
+        expect(third, moreOrLessEquals(0.5, epsilon: 0.01));
+      },
+    );
 
-    testWidgets('months run newest to oldest whatever the entry order', (
+    testWidgets('months run oldest to newest whatever the entry order', (
       tester,
     ) async {
       await _pump(tester, [
         bill('d', period: DateTime(2026, 12), kwh: 30),
-        bill('o', period: DateTime(2025, 10), kwh: 10, paid: true),
-        bill('j', period: DateTime(2026, 1), kwh: 20),
+        bill('o', period: DateTime(2026, 1), kwh: 10, paid: true),
+        bill('j', period: DateTime(2026, 6), kwh: 20),
       ]);
 
       expect(_months(tester).map((label) => label.substring(0, 8)), [
-        'Dec 2026',
         'Jan 2026',
-        'Oct 2025',
+        'Jun 2026',
+        'Dec 2026',
       ]);
-      expect(_shares(tester), [1, closeTo(2 / 3, 0.01), closeTo(1 / 3, 0.01)]);
+      expect(_shares(tester), [closeTo(1 / 3, 0.01), closeTo(2 / 3, 0.01), 1]);
+      // As far apart as they are in time: 5 months, then 6.
+      double left(int i) => tester.getTopLeft(find.byType(UsageBar).at(i)).dx;
+      expect((left(1) - left(0)) / (left(2) - left(1)), closeTo(5 / 6, 0.01));
     });
 
     testWidgets('a bill without kWh has no bar but is mentioned', (
@@ -135,9 +155,12 @@ void main() {
     ) async {
       await _pump(tester, _monthly([0, 100]));
 
+      expect(_shares(tester).first, 0);
+      expect(_months(tester).first, 'Nov 2026: 0 kWh. The bill was ₱100.00.');
+      await _tap(tester, 0);
       expect(find.text('0 kWh'), findsOneWidget);
-      expect(_shares(tester).last, 0);
-      expect(_months(tester).last, 'Nov 2026: 0 kWh. The bill was ₱100.00.');
+      expect(find.textContaining('₱100.00'), findsOneWidget);
+      expect(find.textContaining('per kWh'), findsOneWidget); // The heading.
     });
 
     testWidgets('only zero months still show', (tester) async {
@@ -149,37 +172,56 @@ void main() {
       expect(find.textContaining('Infinity'), findsNothing);
     });
 
-    testWidgets('shows the latest 12 months until asked for all', (
-      tester,
-    ) async {
+    testWidgets('shows 12 months at a time', (tester) async {
       // The highest month is an old one.
       await _pump(tester, _monthly([900, for (var i = 0; i < 13; i++) 100]));
 
       expect(find.byType(UsageBar), findsNWidgets(12));
-      expect(_months(tester).last, startsWith('Jan 2026'));
+      expect(_months(tester).first, startsWith('Jan 2026'));
       expect(_shares(tester), everyElement(1));
+      expect(find.text('Jan 2026 – Dec 2026'), findsOneWidget);
 
-      final button = find.widgetWithText(TextButton, 'Show 2 earlier months');
-      expect(tester.getSize(button).height, greaterThanOrEqualTo(48));
-      await tester.ensureVisible(button);
-      await tester.tap(button);
+      final earlier = find.byTooltip('Earlier months');
+      final later = find.byTooltip('Later months');
+      await tester.ensureVisible(earlier);
+      await tester.tap(later);
       await tester.pumpAndSettle();
-      expect(find.byType(UsageBar), findsNWidgets(14));
-      expect(_months(tester).last, startsWith('Nov 2025'));
-      expect(_shares(tester).first, moreOrLessEquals(1 / 9, epsilon: 0.01));
+      expect(find.text('Jan 2026 – Dec 2026'), findsOneWidget);
 
-      final less = find.text('Show only the latest 12');
-      await tester.ensureVisible(less);
-      await tester.tap(less);
+      await tester.tap(earlier);
+      await tester.pumpAndSettle();
+      expect(find.text('Jan 2025 – Dec 2025'), findsOneWidget);
+      expect(find.byType(UsageBar), findsNWidgets(2));
+      expect(_months(tester).last, startsWith('Dec 2025'));
+      expect(_shares(tester), [1, closeTo(1 / 9, 0.01)]);
+      // The latest of these is chosen.
+      expect(find.text('Dec 2025'), findsOneWidget);
+
+      await tester.tap(later);
       await tester.pumpAndSettle();
       expect(find.byType(UsageBar), findsNWidgets(12));
     });
 
-    testWidgets('12 months need no button', (tester) async {
+    testWidgets('a year without usage can be passed', (tester) async {
+      await _pump(tester, [
+        bill('old', period: DateTime(2024, 6), kwh: 50),
+        bill('new', period: DateTime(2026, 12), kwh: 100),
+      ]);
+      final earlier = find.byTooltip('Earlier months');
+      await tester.ensureVisible(earlier);
+      await tester.tap(earlier);
+      await tester.pumpAndSettle();
+      expect(find.text('No kWh was added for these months.'), findsOneWidget);
+      await tester.tap(earlier);
+      await tester.pumpAndSettle();
+      expect(find.text('Jun 2024'), findsOneWidget);
+    });
+
+    testWidgets('12 months need no buttons', (tester) async {
       await _pump(tester, _monthly([for (var i = 0; i < 12; i++) 100]));
 
       expect(find.byType(UsageBar), findsNWidgets(12));
-      expect(find.byType(TextButton), findsNothing);
+      expect(find.byType(IconButton), findsNothing);
     });
 
     testWidgets("leaves out other accounts' bills", (tester) async {
@@ -250,6 +292,7 @@ void main() {
 
       expect(find.text('20 kWh more than Oct 2026 (+20%)'), findsOneWidget);
       expect(find.text('Dec 2026'), findsNothing);
+      expect(find.text('Nov 2026'), findsOneWidget);
     });
   });
 
@@ -295,17 +338,17 @@ void main() {
           (tester.widget<DecoratedBox>(_fill.at(month)).decoration
                   as BoxDecoration)
               .color!;
-      // The latest month, which the panel above is about, stands out.
-      expect(fill(0), isNot(fill(1)));
-      expect(fill(1), fill(2));
+      // The chosen month stands out.
+      expect(fill(2), isNot(fill(1)));
+      expect(fill(0), fill(1));
       final colors = buildTheme(brightness).colorScheme;
-      for (final background in [
-        colors.surfaceContainerLowest,
-        colors.primaryContainer,
-      ]) {
-        expect(_contrast(fill(0), background), greaterThanOrEqualTo(3));
-        expect(_contrast(fill(1), background), greaterThanOrEqualTo(3));
+      for (final month in [1, 2]) {
+        expect(
+          _contrast(fill(month), colors.surfaceContainerLowest),
+          greaterThanOrEqualTo(3),
+        );
       }
+      await expectLater(tester, meetsGuideline(androidTapTargetGuideline));
     });
 
     testWidgets('fits 320 px at 2x text in ${brightness.name} mode', (
@@ -330,11 +373,11 @@ void main() {
         expect(rect.left, greaterThanOrEqualTo(screen.left));
         expect(rect.right, lessThanOrEqualTo(screen.right));
       }
-      final button = find.text('Show 2 earlier months');
-      await tester.ensureVisible(button);
-      await tester.tap(button);
+      final earlier = find.byTooltip('Earlier months');
+      await tester.ensureVisible(earlier);
+      await tester.tap(earlier);
       await tester.pumpAndSettle();
-      expect(find.byType(UsageBar), findsNWidgets(14));
+      expect(find.byType(UsageBar), findsNWidgets(2));
     });
 
     testWidgets('empty state fits 320 px at 2x text in ${brightness.name}', (

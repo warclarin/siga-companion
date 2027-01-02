@@ -7,7 +7,7 @@ import '../../core/widgets/app_logo.dart';
 import '../../core/widgets/surfaces.dart';
 
 /// Keep the same as in pubspec.yaml; a test compares them.
-const _version = '1.1.0';
+const _version = '1.2.0';
 
 /// Adds the font to the licenses page. Flutter lists only packages by itself.
 void registerFontLicense() => LicenseRegistry.addLicense(
@@ -54,8 +54,8 @@ class AboutSection extends StatelessWidget {
               title: Text('Your data stays on this phone'),
               subtitle: Text(
                 'The app never sends your bills anywhere. Your phone’s own '
-                'backup may include them. Without a backup, uninstalling the '
-                'app deletes them.',
+                'backup may include them. Without that or a backup you saved '
+                'yourself, uninstalling the app deletes them.',
               ),
             ),
             ListTile(

@@ -9,6 +9,7 @@ Bill _bill({
   double? kwh,
   bool paid = false,
   DateTime? paidDate,
+  String reference = '',
   String note = '',
 }) => Bill(
   id: 'b1',
@@ -19,6 +20,7 @@ Bill _bill({
   kwh: kwh,
   paid: paid,
   paidDate: paidDate,
+  reference: reference,
   note: note,
 );
 
@@ -42,6 +44,7 @@ void main() {
         kwh: 176.5,
         paid: true,
         paidDate: DateTime(2026, 12, 28),
+        reference: '9021 AB7',
         note: 'Paid in cash',
       ),
     );
@@ -52,6 +55,7 @@ void main() {
     expect(bill.kwh, 176.5);
     expect(bill.paid, isTrue);
     expect(bill.paidDate, DateTime(2026, 12, 28));
+    expect(bill.reference, '9021 AB7');
     expect(bill.note, 'Paid in cash');
   });
 
@@ -61,7 +65,13 @@ void main() {
     expect(bill.kwh, isNull);
     expect(bill.paid, isFalse);
     expect(bill.paidDate, isNull);
+    expect(bill.reference, '');
     expect(bill.note, '');
+  });
+
+  test('a bill saved before there were references still loads', () {
+    final json = _bill(paid: true).toJson()..remove('reference');
+    expect(Bill.fromJson(json).reference, '');
   });
 
   test('an unreadable due date is dropped instead of failing', () {
@@ -100,6 +110,14 @@ void main() {
     final unpaid = paid.markUnpaid();
     expect(unpaid.paid, isFalse);
     expect(unpaid.paidDate, isNull);
+  });
+
+  test('the reference stays through marking as unpaid by mistake', () {
+    final paid = _bill(reference: 'AB12').markPaid(DateTime(2026, 12, 25));
+    expect(paid.reference, 'AB12');
+    expect(paid.markUnpaid().reference, 'AB12');
+    final changed = paid.withReference('CD34');
+    expect(changed.toJson(), {...paid.toJson(), 'reference': 'CD34'});
   });
 
   test('the cost per kWh needs some usage', () {

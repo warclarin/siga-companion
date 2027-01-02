@@ -15,6 +15,7 @@ class BillRow extends StatelessWidget {
     required this.onPay,
     required this.onSetPaid,
     required this.onDelete,
+    this.onAddReference,
   });
 
   final Bill bill;
@@ -23,6 +24,9 @@ class BillRow extends StatelessWidget {
   final VoidCallback onPay;
   final ValueChanged<bool> onSetPaid;
   final VoidCallback onDelete;
+
+  /// Offers to add the payment's reference number. Null leaves the offer out.
+  final VoidCallback? onAddReference;
 
   @override
   Widget build(BuildContext context) => Column(
@@ -66,6 +70,18 @@ class BillRow extends StatelessWidget {
           ),
         ],
       ),
+      if (onAddReference case final onAddReference?)
+        Padding(
+          padding: const EdgeInsets.fromLTRB(Gap.xs, 0, Gap.md, Gap.sm),
+          child: Align(
+            alignment: AlignmentDirectional.centerStart,
+            child: TextButton.icon(
+              onPressed: onAddReference,
+              icon: const Icon(Icons.add),
+              label: const Text('Add reference number'),
+            ),
+          ),
+        ),
       if (!bill.paid)
         Padding(
           padding: const EdgeInsets.fromLTRB(Gap.md, 0, Gap.md, Gap.md),
@@ -128,7 +144,11 @@ class _BillSummary extends StatelessWidget {
     final text = Theme.of(context).textTheme;
     final facts = [
       if (bill.paid)
-        if (bill.paidDate case final date?) 'Paid ${formatDate(date)}',
+        if (bill.paidDate case final date?)
+          'Paid ${formatDate(date)}'
+        else
+          'Paid',
+      if (bill.paid && bill.reference.isNotEmpty) 'Ref. ${bill.reference}',
       if (!bill.paid)
         if (bill.dueDate case final date?) 'Due ${formatDate(date)}',
       if (bill.kwh case final kwh?) formatKwh(kwh),
@@ -150,19 +170,14 @@ class _BillSummary extends StatelessWidget {
               for (final fact in facts) Text(fact, style: text.bodySmall),
             ],
           ),
-          _statusPill,
+          // Paid bills are under their own heading, and say when.
+          bill.paid ? const SizedBox.shrink() : _statusPill,
         ),
       ],
     );
   }
 
-  StatusPill get _statusPill => bill.paid
-      ? const StatusPill(
-          label: 'Paid',
-          icon: Icons.check_circle_outline,
-          tone: Tone.success,
-        )
-      : overdue
+  StatusPill get _statusPill => overdue
       ? const StatusPill(
           label: 'Overdue',
           icon: Icons.error_outline,

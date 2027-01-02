@@ -5,12 +5,14 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart' show ThemeMode;
 
 import 'data/accounts_store.dart';
+import 'data/backup.dart';
 import 'data/bills_store.dart';
 import 'data/models/bill.dart';
 import 'data/models/saved_account.dart';
 import 'data/reminder_store.dart';
 import 'data/reminders.dart';
 import 'data/theme_store.dart';
+import 'features/backup/backup_files.dart';
 import 'features/reminders/notification_service.dart';
 
 /// Overridden in tests to fix the current time.
@@ -161,9 +163,22 @@ abstract class _SavedListNotifier<T> extends AsyncNotifier<List<T>> {
 
   Future<void> _write(List<T> items);
 
-  Future<void> _change(List<T> Function(List<T> current) change) {
+  Future<void> _change(List<T> Function(List<T> current) change) =>
+      _next(() async => change(await future));
+
+  /// Saves [items] in place of everything, even a list that cannot be read.
+  /// Only for restoring a backup, which the user has confirmed.
+  Future<void> replaceAll(List<T> items) => _next(() async {
+    try {
+      // Loading must not finish later and bring the old list back.
+      await future;
+    } catch (_) {}
+    return items;
+  });
+
+  Future<void> _next(Future<List<T>> Function() change) {
     final result = _lastChange.then((_) async {
-      final items = change(await future);
+      final items = await change();
       await _write(items);
       state = AsyncData(items);
     });
@@ -253,6 +268,13 @@ class BillsNotifier extends _SavedListNotifier<Bill> {
     ],
   );
 
+  Future<void> setReference(String id, String reference) => _change(
+    (current) => [
+      for (final b in current)
+        if (b.id == id) b.withReference(reference) else b,
+    ],
+  );
+
   /// Marking as paid records today as the date. Undoing it clears the date.
   Future<void> setPaid(String id, bool paid) {
     final now = ref.read(clockProvider)();
@@ -262,6 +284,28 @@ class BillsNotifier extends _SavedListNotifier<Bill> {
           if (b.id != id) b else if (paid) b.markPaid(now) else b.markUnpaid(),
       ],
     );
+  }
+}
+
+final backupFilesProvider = Provider<BackupFiles>((ref) => const BackupFiles());
+
+/// Puts [backup] in place of every account and bill. If that fails halfway,
+/// the bills from before are put back.
+Future<void> restoreBackup(WidgetRef ref, Backup backup) async {
+  final accounts = ref.read(accountsProvider.notifier);
+  final bills = ref.read(billsProvider.notifier);
+  List<Bill>? before;
+  try {
+    before = await ref.read(billsProvider.future);
+  } catch (_) {
+    // Damaged bills are what a backup is for.
+  }
+  await bills.replaceAll(backup.bills);
+  try {
+    await accounts.replaceAll(backup.accounts);
+  } catch (_) {
+    if (before != null) await bills.replaceAll(before);
+    rethrow;
   }
 }
 

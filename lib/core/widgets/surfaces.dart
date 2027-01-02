@@ -1,8 +1,9 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../format.dart';
 import '../theme.dart';
 
-/// The standard card: raised off the page with a soft, tinted shadow.
+/// The standard card: a thin outline and a faint shadow.
 class AppCard extends StatelessWidget {
   const AppCard({
     super.key,
@@ -25,8 +26,8 @@ class AppCard extends StatelessWidget {
         boxShadow: [
           BoxShadow(
             color: AppColors.of(context).shadow,
-            blurRadius: 24,
-            offset: const Offset(0, 8),
+            blurRadius: 16,
+            offset: const Offset(0, 4),
           ),
         ],
       ),
@@ -34,7 +35,7 @@ class AppCard extends StatelessWidget {
         color: scheme.surfaceContainerLowest,
         shape: RoundedRectangleBorder(
           borderRadius: radius,
-          side: BorderSide(color: scheme.primary.withValues(alpha: 0.08)),
+          side: BorderSide(color: scheme.outlineVariant),
         ),
         clipBehavior: Clip.antiAlias,
         child: InkWell(
@@ -47,7 +48,8 @@ class AppCard extends StatelessWidget {
 }
 
 /// The one panel per screen that should be noticed first. Text and icons
-/// inside default to the panel's own foreground colour.
+/// inside default to the panel's own foreground colour. Fades to a [child] of
+/// another type or key.
 class HeroPanel extends StatelessWidget {
   const HeroPanel({super.key, required this.child});
 
@@ -99,7 +101,16 @@ class HeroPanel extends StatelessWidget {
               data: IconThemeData(color: colors.onHero),
               child: Padding(
                 padding: const EdgeInsets.all(Gap.lg),
-                child: child,
+                child: SmoothSize(
+                  child: AnimatedSwitcher(
+                    duration: motion(context, 300),
+                    layoutBuilder: (current, previous) => Stack(
+                      fit: StackFit.passthrough,
+                      children: [...previous, ?current],
+                    ),
+                    child: child,
+                  ),
+                ),
               ),
             ),
           ),
@@ -107,6 +118,43 @@ class HeroPanel extends StatelessWidget {
       ),
     );
   }
+}
+
+/// Grows and shrinks with its [child] instead of jumping.
+class SmoothSize extends StatelessWidget {
+  const SmoothSize({super.key, required this.child});
+
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) => MediaQuery.disableAnimationsOf(context)
+      ? child
+      : AnimatedSize(
+          duration: const Duration(milliseconds: 300),
+          curve: Curves.easeInOutCubic,
+          alignment: Alignment.topCenter,
+          child: child,
+        );
+}
+
+/// An amount in pesos that counts up or down to a new [value].
+class CountingAmount extends StatelessWidget {
+  const CountingAmount(this.value, {super.key});
+
+  final double value;
+
+  @override
+  Widget build(BuildContext context) => TweenAnimationBuilder(
+    tween: Tween(end: value),
+    duration: motion(context, 600),
+    curve: Curves.easeOutCubic,
+    // A screen reader only gets the final amount.
+    builder: (_, shown, _) => Semantics(
+      label: formatPeso(value),
+      excludeSemantics: true,
+      child: AmountText(formatPeso(shown)),
+    ),
+  );
 }
 
 /// A large number that shrinks to fit instead of wrapping. Digits have equal
@@ -188,7 +236,7 @@ class StatusPill extends StatelessWidget {
   }
 }
 
-/// A decorative icon on a square: soft in a [tone], or vivid in a [color].
+/// A decorative icon on a soft square, in a [tone] or a [color] of its own.
 class IconTile extends StatelessWidget {
   const IconTile(
     this.icon, {
@@ -201,7 +249,7 @@ class IconTile extends StatelessWidget {
   final IconData icon;
   final Tone tone;
 
-  /// Dark enough for a white icon.
+  /// Readable on a white card. Lightened in the dark.
   final Color? color;
   final double size;
 
@@ -210,7 +258,12 @@ class IconTile extends StatelessWidget {
     final color = this.color;
     final (background, foreground) = color == null
         ? tone.resolve(context)
-        : (color, Colors.white);
+        : (
+            color.withValues(alpha: 0.12),
+            Theme.of(context).brightness == Brightness.light
+                ? color
+                : Color.lerp(color, Colors.white, 0.45)!,
+          );
     return ExcludeSemantics(
       child: Container(
         width: size,
@@ -218,13 +271,6 @@ class IconTile extends StatelessWidget {
         decoration: BoxDecoration(
           color: background,
           borderRadius: BorderRadius.circular(size / 3),
-          gradient: color == null
-              ? null
-              : LinearGradient(
-                  begin: Alignment.topLeft,
-                  end: Alignment.bottomRight,
-                  colors: [Color.lerp(color, Colors.white, 0.15)!, color],
-                ),
         ),
         child: Icon(icon, size: size / 2, color: foreground),
       ),
@@ -332,13 +378,9 @@ class BottomActionBar extends StatelessWidget {
   Widget build(BuildContext context) => DecoratedBox(
     decoration: BoxDecoration(
       color: Theme.of(context).colorScheme.surfaceContainerLowest,
-      boxShadow: [
-        BoxShadow(
-          color: AppColors.of(context).shadow,
-          blurRadius: 24,
-          offset: const Offset(0, -8),
-        ),
-      ],
+      border: Border(
+        top: BorderSide(color: Theme.of(context).colorScheme.outlineVariant),
+      ),
     ),
     child: SafeArea(
       top: false,

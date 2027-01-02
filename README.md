@@ -15,7 +15,7 @@
 <p align="center">
   <img src="docs/screenshots/home.png" width="250" alt="Home: the total unpaid on two accounts, with one bill overdue">
   <img src="docs/screenshots/bills.png" width="250" alt="Bills: one unpaid bill with Mark as paid and Pay bill buttons, above the paid bills">
-  <img src="docs/screenshots/usage.png" width="250" alt="Usage: the kWh, amount and cost per kWh of each month as bars">
+  <img src="docs/screenshots/usage.png" width="250" alt="Usage: a guess of the next bill, and a column for each month's kWh with the average across them">
 </p>
 
 One bill for home. One for the rental. Maybe one for your parents' house. SIGA
@@ -34,10 +34,13 @@ note are optional.
 what is overdue. You get a reminder 3 days before a bill is due, and on the day.
 
 **You pay it.** Tap *Pay bill*. The app copies your account number and opens
-GCash or Maya. You pay there, then come back and mark the bill as paid.
+GCash or Maya. You pay there, then come back and mark the bill as paid. You can
+keep the payment's reference number with it.
 
-**You compare it.** Add the kWh, and each month becomes a bar on a chart with a
-rough cost per kWh. A big jump gets a warning.
+**You compare it.** Add the kWh, and each month becomes a column on a chart with
+a rough cost per kWh. A big jump gets a warning. The Year tab adds up each year
+and compares its months with the year before. After 3 bills you also get a rough
+guess of the next one.
 
 ## Reminders
 
@@ -68,9 +71,14 @@ Even with notifications off, Home shows which accounts are still missing a bill.
 No sign-up, no ads, and no internet access: the app doesn't ask Android for it.
 Everything you type stays on your phone.
 
-That also means there is no copy anywhere else. Your phone's own backup may
-include your bills. Without one, uninstalling the app or clearing its data
-deletes them.
+That also means there is no copy anywhere else unless you make one. In
+**Settings → Backup** you can save all your accounts and bills to a file, in a
+place you choose, and restore them from it on this phone or a new one. Restoring
+replaces what is in the app. The file is not locked, so anyone who has it can
+read your bills.
+
+Your phone's own backup may include your bills too. Without either, uninstalling
+the app or clearing its data deletes them.
 
 ## Good to know
 
@@ -103,7 +111,7 @@ flutter analyze && flutter test
 
 | Folder | What is in it |
 |---|---|
-| `lib/features/` | The screens: accounts, bills, payment, usage, reminders, settings |
+| `lib/features/` | The screens: accounts, bills, payment, usage, year, reminders, backup, settings |
 | `lib/data/` | Bills and accounts, and how they are saved on the phone |
 | `lib/core/` | Theme, logo, date and peso formats, shared widgets |
 | `lib/providers.dart` | App state, and totals such as what is owed |

@@ -3,6 +3,20 @@
 Every release needs a section here, named after its version. It becomes the
 release notes on GitHub. Keep each point on one line, because GitHub shows every line break.
 
+## 1.2.0
+
+A calmer look, backups, and a view of your whole year.
+
+- New look: gold is kept for the amount that matters, with quieter cards, buttons and lists around it.
+- Home says which account is due next and in how many days, and shows how your bills went over the last 6 months.
+- Usage is now a column chart with your average. Tap a month to see its bill.
+- Save a backup of your accounts and bills to a file, and restore it on this phone or a new one. It is in Settings.
+- New Year tab: the year's total, average and highest bill, and how each month compares with last year.
+- See a rough guess of your next bill, based on your last 3.
+- Keep the payment's reference number with a paid bill. The app offers to add it right after you mark a bill as paid.
+- Paid bills are grouped by year.
+- Totals count down when you mark a bill as paid, with a light vibration. If you turned animations off on your phone, they stay off here.
+
 ## 1.1.0
 
 Reminders, so a bill doesn't slip by.

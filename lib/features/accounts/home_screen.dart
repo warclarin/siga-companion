@@ -23,6 +23,10 @@ class HomeScreen extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final accounts = ref.watch(accountsProvider);
     final bills = ref.watch(billsProvider);
+    final loaded = [
+      if (!accounts.hasError && bills.hasValue && !bills.hasError)
+        ...?accounts.value,
+    ];
     return Scaffold(
       appBar: AppBar(
         title: const Text('SIGA Companion'),
@@ -38,33 +42,38 @@ class HomeScreen extends ConsumerWidget {
           const SizedBox(width: Gap.xs),
         ],
       ),
-      // Centres short content, and scrolls anything taller than the screen.
       body: CustomScrollView(
         slivers: [
-          SliverFillRemaining(
-            hasScrollBody: false,
-            child: AsyncView(
-              value: accounts,
-              onRetry: () => ref.invalidate(accountsProvider),
-              errorMessage: 'Your saved accounts could not be loaded.',
-              builder: (accounts) => accounts.isEmpty
-                  ? const Center(
-                      child: EmptyState(
-                        image: AppLogo(size: 96),
-                        title: 'No accounts yet',
-                        message:
-                            'Add your first account to keep track of its '
-                            'electric bills, due dates and usage.',
+          if (loaded.isNotEmpty)
+            // Free to change height while the main panel does.
+            SliverToBoxAdapter(child: _Accounts(loaded))
+          else
+            // Centres short content, and scrolls anything taller than the screen.
+            SliverFillRemaining(
+              hasScrollBody: false,
+              child: AsyncView(
+                value: accounts,
+                onRetry: () => ref.invalidate(accountsProvider),
+                errorMessage: 'Your saved accounts could not be loaded.',
+                builder: (accounts) => accounts.isEmpty
+                    ? const Center(
+                        child: EmptyState(
+                          image: AppLogo(size: 96),
+                          title: 'No accounts yet',
+                          message:
+                              'Add your first account to keep track of its '
+                              'electric bills, due dates and usage.',
+                        ),
+                      )
+                    : AsyncView(
+                        value: bills,
+                        onRetry: () => ref.invalidate(billsProvider),
+                        errorMessage: 'Your saved bills could not be loaded.',
+                        // Shown above once they have loaded.
+                        builder: (_) => const SizedBox.shrink(),
                       ),
-                    )
-                  : AsyncView(
-                      value: bills,
-                      onRetry: () => ref.invalidate(billsProvider),
-                      errorMessage: 'Your saved bills could not be loaded.',
-                      builder: (_) => _Accounts(accounts),
-                    ),
+              ),
             ),
-          ),
         ],
       ),
       bottomNavigationBar: _BottomBar(

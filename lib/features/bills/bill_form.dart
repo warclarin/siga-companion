@@ -14,6 +14,8 @@ import 'number_input.dart';
 final _firstDate = DateTime(2000);
 final _lastDate = DateTime(2100, 12, 31);
 
+const referenceMaxLength = 40;
+
 /// Adds a bill to an account, or edits [bill] if one is given. Pops with the
 /// billing month once the bill is saved.
 class BillForm extends ConsumerStatefulWidget {
@@ -35,6 +37,7 @@ class _BillFormState extends ConsumerState<BillForm> {
   late final _amount = TextEditingController(text: _text(widget.bill?.amount));
   late final _kwh = TextEditingController(text: _text(widget.bill?.kwh));
   late final _note = TextEditingController(text: widget.bill?.note);
+  late final _reference = TextEditingController(text: widget.bill?.reference);
   late DateTime _period =
       widget.bill?.period ?? widget.month ?? _latestFreeMonth();
   late DateTime? _dueDate = widget.bill?.dueDate;
@@ -67,6 +70,7 @@ class _BillFormState extends ConsumerState<BillForm> {
     _amount.dispose();
     _kwh.dispose();
     _note.dispose();
+    _reference.dispose();
     super.dispose();
   }
 
@@ -173,6 +177,7 @@ class _BillFormState extends ConsumerState<BillForm> {
       kwh: parseNumber(_kwh.text),
       paid: _paid,
       paidDate: _paidDate,
+      reference: _reference.text.trim(),
       note: _note.text.trim(),
     );
     try {
@@ -282,7 +287,7 @@ class _BillFormState extends ConsumerState<BillForm> {
                             : null;
                       }),
                     ),
-                    if (_paid)
+                    if (_paid) ...[
                       PickerField(
                         label: 'Paid on',
                         value: _paidDate == null
@@ -291,6 +296,30 @@ class _BillFormState extends ConsumerState<BillForm> {
                         onTap: _pickPaidDate,
                         onClear: () => _change(() => _paidDate = null),
                       ),
+                      TextFormField(
+                        controller: _reference,
+                        maxLength: referenceMaxLength,
+                        // The limit only matters to someone close to it.
+                        buildCounter:
+                            (
+                              _, {
+                              required currentLength,
+                              required isFocused,
+                              required maxLength,
+                            }) => currentLength < 30
+                            ? null
+                            : Text('$currentLength/$maxLength'),
+                        autocorrect: false,
+                        enableSuggestions: false,
+                        textInputAction: TextInputAction.done,
+                        decoration: const InputDecoration(
+                          labelText: 'Reference number',
+                          helperText:
+                              'From your GCash or Maya receipt, if any.',
+                          helperMaxLines: 3,
+                        ),
+                      ),
+                    ],
                   ],
                 ),
               ),

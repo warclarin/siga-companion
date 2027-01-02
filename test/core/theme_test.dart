@@ -1,3 +1,5 @@
+import 'dart:io';
+
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
@@ -33,6 +35,22 @@ void main() {
       }
     }
   });
+
+  for (final (brightness, folder) in [
+    (Brightness.light, 'values'),
+    (Brightness.dark, 'values-night'),
+  ]) {
+    test('the ${brightness.name} opening screen has the page colour', () {
+      final page = buildTheme(brightness).colorScheme.surface;
+      final hex = page.toARGB32().toRadixString(16).toUpperCase();
+      expect(
+        File('android/app/src/main/res/$folder/colors.xml')
+            .readAsStringSync()
+            .toUpperCase(),
+        contains('#$hex'),
+      );
+    });
+  }
 
   for (final brightness in Brightness.values) {
     test('text colours meet 4.5:1 contrast in ${brightness.name} mode', () {
@@ -82,9 +100,9 @@ void main() {
       // The gold and orange of the main panel.
       expect(hue(c.heroLight), inInclusiveRange(35, 50));
       expect(hue(c.hero), inInclusiveRange(25, 40));
-      // A dark orange looks brown.
-      expect(hue(c.button), inInclusiveRange(25, 40));
-      expect(HSLColor.fromColor(c.button).lightness, greaterThan(0.5));
+      // Buttons leave the bright colour to that panel, and still stand out.
+      expect(HSVColor.fromColor(c.button).saturation, lessThan(0.3));
+      expect(contrast(c.button, s.surface), greaterThanOrEqualTo(4.5));
       for (final brand in [c.heroLight, c.hero, s.primary]) {
         expect(apart(c.due, brand), greaterThan(90));
         expect(apart(c.success, brand), greaterThan(90));
@@ -101,7 +119,10 @@ void main() {
       expect(colors.values.toSet(), hasLength(4));
       for (final MapEntry(key: name, value: color) in colors.entries) {
         expect(
-          contrast(Colors.white, color),
+          contrast(
+            color,
+            Color.alphaBlend(color.withValues(alpha: 0.12), Colors.white),
+          ),
           greaterThanOrEqualTo(3),
           reason: '$name icon',
         );

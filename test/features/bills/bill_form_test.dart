@@ -134,6 +134,7 @@ void main() {
     await _tap(tester, find.byType(Switch));
     expect(find.text('Dec 25, 2026'), findsOneWidget);
     await _pickDay(tester, 'Paid on', '20');
+    await tester.enterText(_field('Reference number'), ' 9021AB7 ');
     await tester.ensureVisible(_field('Note'));
     await tester.enterText(_field('Note'), ' Hot month ');
     await _save(tester);
@@ -149,6 +150,7 @@ void main() {
         kwh: 1176.5,
         paid: true,
         paidDate: DateTime(2026, 12, 20),
+        reference: '9021AB7',
         note: 'Hot month',
       ).toJson(),
     );
@@ -359,6 +361,44 @@ void main() {
     expect((await savedBills()).single.toJson(), _december.toJson());
   });
 
+  testWidgets('the reference number is only for a paid bill', (tester) async {
+    await _openEdit(tester, _december);
+    expect(_field('Reference number'), findsNothing);
+    await _tap(tester, find.byType(Switch));
+    await tester.enterText(_field('Reference number'), 'AB12');
+    await _tap(tester, find.byType(Switch));
+    expect(_field('Reference number'), findsNothing);
+    await _save(tester);
+    // Kept out of sight, in case turning it off was a mistake.
+    expect((await savedBills()).single.toJson(), {
+      ..._december.toJson(),
+      'reference': 'AB12',
+    });
+  });
+
+  testWidgets('turning paid off and on again keeps the reference number', (
+    tester,
+  ) async {
+    await _openEdit(
+      tester,
+      bill('a', period: DateTime(2026, 12), paid: true, reference: 'AB12'),
+    );
+    expect(find.text('AB12'), findsOneWidget);
+    await tester.enterText(_field('Reference number'), 'CD34');
+    await _tap(tester, find.byType(Switch));
+    await _tap(tester, find.byType(Switch));
+    expect(find.text('CD34'), findsOneWidget);
+    await _save(tester);
+    expect((await savedBills()).single.reference, 'CD34');
+  });
+
+  testWidgets('a reference number stops at 40 characters', (tester) async {
+    await _openEdit(tester, bill('a', period: DateTime(2026, 12), paid: true));
+    await tester.enterText(_field('Reference number'), 'A1' * 30);
+    await _save(tester);
+    expect((await savedBills()).single.reference, 'A1' * 20);
+  });
+
   testWidgets('says when the bill could not be saved', (tester) async {
     await pumpApp(
       tester,
@@ -455,6 +495,9 @@ void main() {
 
     await _pickMonth(tester, 'Dec');
     await _tap(tester, find.byType(Switch));
+    await tester.ensureVisible(_field('Reference number'));
+    await tester.enterText(_field('Reference number'), 'A1' * 20);
+    await tester.pumpAndSettle();
     // Both problems are at the top, out of view from down here.
     await _save(tester);
     expect(find.text('Enter the amount.').hitTestable(), findsOneWidget);

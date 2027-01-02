@@ -3,6 +3,7 @@ import 'package:siga_companion/data/models/saved_account.dart';
 import 'package:siga_companion/features/account_detail/account_detail_screen.dart';
 import 'package:siga_companion/features/bills/bills_tab.dart';
 import 'package:siga_companion/features/usage/usage_tab.dart';
+import 'package:siga_companion/features/year/year_tab.dart';
 
 import '../../helpers.dart';
 
@@ -21,6 +22,11 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.byType(UsageTab), findsOneWidget);
     expect(find.byType(BillsTab), findsNothing);
+
+    await tester.tap(find.text('Year'));
+    await tester.pumpAndSettle();
+    expect(find.byType(YearTab), findsOneWidget);
+    expect(find.text('Total for 2026'), findsOneWidget);
   });
 
   testWidgets('leaves out a blank account number', (tester) async {
@@ -48,7 +54,7 @@ void main() {
         ),
       ),
     );
-    for (final tab in ['Bills', 'Usage']) {
+    for (final tab in ['Bills', 'Usage', 'Year']) {
       expect(find.text(tab).hitTestable(), findsOneWidget);
     }
     await expectLater(tester, meetsGuideline(androidTapTargetGuideline));

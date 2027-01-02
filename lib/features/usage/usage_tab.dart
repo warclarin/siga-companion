@@ -7,6 +7,7 @@ import '../../core/widgets/async_view.dart';
 import '../../core/widgets/surfaces.dart';
 import '../../data/models/bill.dart';
 import '../../providers.dart';
+import 'next_bill_card.dart';
 import 'usage_chart.dart';
 
 /// One account's kWh over time.
@@ -39,7 +40,7 @@ class UsageTab extends ConsumerWidget {
         );
       }
       final missing = bills.length - measured.length;
-      // Not a ListView: that would forget "show earlier months" when the
+      // Not a ListView: that would forget the chosen month when the
       // chart scrolls out of view.
       return SingleChildScrollView(
         padding: const EdgeInsets.all(Gap.md) + MediaQuery.paddingOf(context),
@@ -54,6 +55,7 @@ class UsageTab extends ConsumerWidget {
                     : null,
               ),
             ),
+            NextBillCard(bills: bills),
             if (missing > 0) ...[
               const SizedBox(height: Gap.md),
               _MissingKwh(count: missing),

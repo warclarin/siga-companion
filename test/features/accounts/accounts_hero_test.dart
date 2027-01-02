@@ -1,8 +1,10 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:siga_companion/core/widgets/surfaces.dart';
 import 'package:siga_companion/data/models/bill.dart';
 import 'package:siga_companion/data/models/saved_account.dart';
 import 'package:siga_companion/features/accounts/accounts_hero.dart';
+import 'package:siga_companion/providers.dart';
 
 import '../../helpers.dart';
 
@@ -56,6 +58,58 @@ void main() {
     });
   }
 
+  group('the next due date', () {
+    Bill due(String account, DateTime? date, {bool paid = false}) => bill(
+      '$account $date',
+      accountId: account,
+      period: date ?? november,
+      dueDate: date,
+      paid: paid,
+    );
+    for (final (name, bills, message) in [
+      ('today', [due('home', DateTime(2026, 12, 25))], 'Home is due today'),
+      (
+        'tomorrow',
+        [due('home', DateTime(2026, 12, 26))],
+        'Home is due tomorrow',
+      ),
+      (
+        'the earliest counts',
+        [
+          due('home', DateTime(2027, 1, 20)),
+          due('rental', DateTime(2027, 1, 4)),
+        ],
+        'Rental is due in 10 days',
+      ),
+      (
+        'two on one day',
+        [
+          due('home', DateTime(2027, 1, 4)),
+          due('rental', DateTime(2027, 1, 4)),
+        ],
+        'Home and Rental are due in 10 days',
+      ),
+      (
+        'overdue and paid bills are not next',
+        [
+          due('home', past),
+          due('rental', DateTime(2026, 12, 26), paid: true),
+          due('home', DateTime(2027, 1, 4)),
+        ],
+        'Home is due in 10 days',
+      ),
+      ('only overdue', [due('home', past)], null),
+      ('no due date', [due('home', null)], null),
+    ]) {
+      testWidgets(name, (tester) async {
+        await pumpApp(tester, accounts: accounts, bills: bills);
+        final next = inHero(find.textContaining(RegExp(' (is|are) due ')));
+        expect(next, message == null ? findsNothing : findsOneWidget);
+        if (message != null) expect(inHero(find.text(message)), findsOneWidget);
+      });
+    }
+  });
+
   testWidgets('without any bills it says how to add one', (tester) async {
     await pumpApp(tester, accounts: accounts, bills: [deletedAccounts]);
     expect(inHero(find.text('No bills yet')), findsOneWidget);
@@ -72,6 +126,19 @@ void main() {
     expect(inHero(find.text('All paid up')), findsOneWidget);
     expect(inHero(find.byType(SuccessMark)), findsOneWidget);
     expect(inHero(find.textContaining('₱')), findsNothing);
+  });
+
+  testWidgets('the panel changes height without an overflow', (tester) async {
+    await pumpApp(tester, accounts: accounts, bills: [overdue, unpaid]);
+    final container = ProviderScope.containerOf(
+      tester.element(find.byType(AccountsHero)),
+    );
+    for (final id in ['1', '2']) {
+      await container.read(billsProvider.notifier).setPaid(id, true);
+      // Every frame is laid out, and an overflow in any of them fails.
+      await tester.pumpAndSettle(const Duration(milliseconds: 16));
+    }
+    expect(inHero(find.text('All paid up')), findsOneWidget);
   });
 
   // An overflow would fail these tests.

@@ -57,16 +57,15 @@ class AppColors extends ThemeExtension<AppColors> {
   final Color due;
   final Color dueContainer;
 
-  /// The main button. Brighter than the scheme's primary colour, which has to
-  /// be readable as text.
+  /// The main button. Ink on paper, or the reverse in the dark, so the gold
+  /// panel stays the one bright thing on a screen.
   final Color button;
   final Color onButton;
 
   /// The chart bar that matters.
   final Color bar;
 
-  /// Chart bars next to the one that matters. Still visible on cards and on
-  /// the accent tint.
+  /// Chart bars next to the one that matters. Still visible on cards.
   final Color mutedBar;
   final Color shadow;
 
@@ -105,24 +104,24 @@ class AppColors extends ThemeExtension<AppColors> {
 const brandOrange = Color(0xFFD96A0B);
 
 // Gold, orange, near-black and navy, after the electric cooperative's own
-// posters. Statuses keep to colours that are not the brand's: navy for due,
+// posters. Gold is kept for the main panel; the rest is paper and ink. Statuses keep to colours that are not the brand's: navy for due,
 // green for paid and a cool red for overdue.
 
 const _light = AppColors(
   hero: Color(0xFFF99A1C),
   heroLight: Color(0xFFFFD42E),
   heroGlow: Color(0x99FFE45C),
-  heroShadow: Color(0x59F99A1C),
+  heroShadow: Color(0x33F99A1C),
   onHero: Color(0xFF231F1A),
   success: Color(0xFF12693F),
   successContainer: Color(0xFFD3F3E0),
   due: Color(0xFF1B3A7A),
   dueContainer: Color(0xFFE0E9FB),
-  button: Color(0xFFF78F1E),
-  onButton: Color(0xFF231F1A),
+  button: Color(0xFF231F1A),
+  onButton: Color(0xFFFFFFFF),
   bar: brandOrange,
-  mutedBar: Color(0xFF9A8468),
-  shadow: Color(0x245C3D1B),
+  mutedBar: Color(0xFF938C80),
+  shadow: Color(0x0F2B2415),
 );
 
 const _dark = AppColors(
@@ -135,10 +134,10 @@ const _dark = AppColors(
   successContainer: Color(0xFF14382A),
   due: Color(0xFFB5CCFF),
   dueContainer: Color(0xFF1C3161),
-  button: Color(0xFFFFB347),
-  onButton: Color(0xFF2B1700),
+  button: Color(0xFFF2EFE9),
+  onButton: Color(0xFF1C1A17),
   bar: Color(0xFFFFB347),
-  mutedBar: Color(0xFF9A8A73),
+  mutedBar: Color(0xFF8A857B),
   shadow: Color(0x00000000),
 );
 
@@ -154,24 +153,24 @@ ColorScheme _scheme(Brightness brightness) {
     onPrimaryContainer: light
         ? const Color(0xFF7A3300)
         : const Color(0xFFFFDFAE),
-    // Tonal buttons share the accent tint.
+    // Tonal buttons.
     secondaryContainer: light
-        ? const Color(0xFFFFEDC9)
-        : const Color(0xFF47300F),
+        ? const Color(0xFFECEAE4)
+        : const Color(0xFF33312D),
     onSecondaryContainer: light
-        ? const Color(0xFF7A3300)
-        : const Color(0xFFFFDFAE),
+        ? const Color(0xFF231F1A)
+        : const Color(0xFFF2EFE9),
     // Page background, then cards on top of it.
-    surface: light ? const Color(0xFFFFFAEE) : const Color(0xFF14110C),
+    surface: light ? const Color(0xFFF7F6F3) : const Color(0xFF121110),
     surfaceContainerLowest: light
         ? const Color(0xFFFFFFFF)
-        : const Color(0xFF201B14),
+        : const Color(0xFF1C1B19),
     surfaceContainerHighest: light
-        ? const Color(0xFFF1EADB)
-        : const Color(0xFF383024),
-    onSurface: light ? const Color(0xFF231F1A) : const Color(0xFFF5EFE4),
-    onSurfaceVariant: light ? const Color(0xFF625A4E) : const Color(0xFFBFB5A4),
-    outlineVariant: light ? const Color(0xFFEBE2D0) : const Color(0xFF3C3428),
+        ? const Color(0xFFECEAE4)
+        : const Color(0xFF33312D),
+    onSurface: light ? const Color(0xFF231F1A) : const Color(0xFFF2EFE9),
+    onSurfaceVariant: light ? const Color(0xFF625E57) : const Color(0xFFB8B3A9),
+    outlineVariant: light ? const Color(0xFFE4E1DA) : const Color(0xFF35332E),
     error: light ? const Color(0xFFB3142B) : const Color(0xFFFFB2BC),
     errorContainer: light ? const Color(0xFFFDE4E8) : const Color(0xFF4D1620),
     onErrorContainer: light ? const Color(0xFF8E0F24) : const Color(0xFFFFD9DE),
@@ -225,6 +224,13 @@ ButtonStyle quietButtonStyle(BuildContext context) {
   );
 }
 
+/// How long a change on screen takes: no time at all when the user has turned
+/// animations off.
+Duration motion(BuildContext context, int milliseconds) =>
+    MediaQuery.disableAnimationsOf(context)
+    ? Duration.zero
+    : Duration(milliseconds: milliseconds);
+
 ThemeData buildTheme(Brightness brightness) {
   final colors = _scheme(brightness);
   final app = brightness == Brightness.light ? _light : _dark;
@@ -260,35 +266,20 @@ ThemeData buildTheme(Brightness brightness) {
         padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 12),
         shape: buttonShape,
         textStyle: text.labelLarge,
-        // Light from above, so buttons do not look flat.
-        backgroundBuilder: (_, states, child) => DecoratedBox(
-          decoration: BoxDecoration(
-            // The button does not clip this to its shape.
-            borderRadius: BorderRadius.circular(Corner.md),
-            gradient: states.contains(WidgetState.disabled)
-                ? null
-                : LinearGradient(
-                    begin: Alignment.topCenter,
-                    end: Alignment.bottomCenter,
-                    colors: [
-                      Color(
-                        brightness == Brightness.light
-                            ? 0x26FFFFFF
-                            : 0x12FFFFFF,
-                      ),
-                      const Color(0x00FFFFFF),
-                    ],
-                  ),
-          ),
-          child: child,
-        ),
       ),
     ),
     textButtonTheme: TextButtonThemeData(
       style: TextButton.styleFrom(
+        foregroundColor: colors.onSurface,
         minimumSize: const Size(48, 48),
         textStyle: text.labelLarge,
       ),
+    ),
+    tabBarTheme: TabBarThemeData(
+      labelColor: colors.onSurface,
+      unselectedLabelColor: colors.onSurfaceVariant,
+      indicatorColor: colors.primary,
+      dividerColor: colors.outlineVariant,
     ),
     inputDecorationTheme: InputDecorationThemeData(
       filled: true,
@@ -341,6 +332,11 @@ ThemeData buildTheme(Brightness brightness) {
     ),
     snackBarTheme: SnackBarThemeData(
       behavior: SnackBarBehavior.floating,
+      backgroundColor: app.button,
+      contentTextStyle: text.bodyMedium?.copyWith(color: app.onButton),
+      actionTextColor: brightness == Brightness.light
+          ? app.heroLight
+          : const Color(0xFF8A3C00),
       shape: buttonShape,
     ),
     dividerTheme: DividerThemeData(color: colors.outlineVariant, space: 1),

@@ -75,7 +75,7 @@ void main() {
     await _tap(tester, find.text('Usage'));
     expect(find.byType(UsageChart), findsOneWidget);
     expect(find.textContaining('176 kWh'), findsWidgets);
-    expect(find.textContaining('100 kWh'), findsWidgets);
+    expect(find.bySemanticsLabel(RegExp('Nov 2026: 100 kWh')), findsWidgets);
 
     await tester.pageBack();
     await tester.pumpAndSettle();

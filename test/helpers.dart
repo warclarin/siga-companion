@@ -31,6 +31,7 @@ Bill bill(
   double? kwh,
   bool paid = false,
   DateTime? paidDate,
+  String reference = '',
   String note = '',
 }) => Bill(
   id: id,
@@ -41,6 +42,7 @@ Bill bill(
   kwh: kwh,
   paid: paid,
   paidDate: paidDate,
+  reference: reference,
   note: note,
 );
 

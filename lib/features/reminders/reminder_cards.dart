@@ -124,6 +124,8 @@ class _ActionCard extends StatelessWidget {
     return Padding(
       padding: const EdgeInsets.only(top: Gap.md),
       child: AppCard(
+        // The buttons bring their own space.
+        padding: const EdgeInsets.fromLTRB(Gap.md, Gap.md, Gap.sm, Gap.xs),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [

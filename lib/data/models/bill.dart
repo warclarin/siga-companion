@@ -11,6 +11,7 @@ class Bill {
     this.kwh,
     this.paid = false,
     this.paidDate,
+    this.reference = '',
     this.note = '',
   }) : period = DateTime(period.year, period.month);
 
@@ -32,6 +33,7 @@ class Bill {
         kwh: (json['kwh'] as num?)?.toDouble(),
         paid: json['paid'] == true,
         paidDate: _readDay(json['paidDate']),
+        reference: json['reference'] as String? ?? '',
         note: json['note'] as String? ?? '',
       ),
     _ => throw const FormatException('A saved bill is damaged.'),
@@ -47,6 +49,10 @@ class Bill {
   final double? kwh;
   final bool paid;
   final DateTime? paidDate;
+
+  /// The payment's reference number, such as the one from GCash or Maya.
+  /// Empty without one.
+  final String reference;
   final String note;
 
   String get periodLabel => formatMonth(period);
@@ -56,11 +62,16 @@ class Bill {
   double? get costPerKwh => costOfEachKwh(amount, kwh);
 
   Bill markPaid(DateTime date) =>
-      _withPayment(true, DateTime(date.year, date.month, date.day));
+      _withPayment(true, DateTime(date.year, date.month, date.day), reference);
 
-  Bill markUnpaid() => _withPayment(false, null);
+  /// Keeps the reference number, in case this was a mistake. It is only shown
+  /// while the bill is paid.
+  Bill markUnpaid() => _withPayment(false, null, reference);
 
-  Bill _withPayment(bool paid, DateTime? paidDate) => Bill(
+  Bill withReference(String reference) =>
+      _withPayment(paid, paidDate, reference);
+
+  Bill _withPayment(bool paid, DateTime? paidDate, String reference) => Bill(
     id: id,
     accountId: accountId,
     period: period,
@@ -69,6 +80,7 @@ class Bill {
     kwh: kwh,
     paid: paid,
     paidDate: paidDate,
+    reference: reference,
     note: note,
   );
 
@@ -81,6 +93,7 @@ class Bill {
     'kwh': kwh,
     'paid': paid,
     'paidDate': _day(paidDate),
+    'reference': reference,
     'note': note,
   };
 }
