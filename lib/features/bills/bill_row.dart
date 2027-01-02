@@ -15,6 +15,7 @@ class BillRow extends StatelessWidget {
     required this.onPay,
     required this.onSetPaid,
     required this.onDelete,
+    this.onShare,
     this.onAddReference,
   });
 
@@ -24,6 +25,9 @@ class BillRow extends StatelessWidget {
   final VoidCallback onPay;
   final ValueChanged<bool> onSetPaid;
   final VoidCallback onDelete;
+
+  /// Null leaves "Share" out of the menu.
+  final VoidCallback? onShare;
 
   /// Offers to add the payment's reference number. Null leaves the offer out.
   final VoidCallback? onAddReference;
@@ -64,6 +68,8 @@ class BillRow extends StatelessWidget {
                     value: () => onSetPaid(false),
                     child: const Text('Mark as unpaid'),
                   ),
+                if (onShare case final onShare?)
+                  PopupMenuItem(value: onShare, child: const Text('Share')),
                 PopupMenuItem(value: onDelete, child: const Text('Delete')),
               ],
             ),
