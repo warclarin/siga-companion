@@ -137,7 +137,10 @@ jobs:
           ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
           ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
           ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
-        run: flutter build apk --release
+        run: |
+          flutter build apk --release
+          # The same app in the format Google Play wants.
+          flutter build appbundle --release
 
       - name: Delete the keystore
         if: always()
@@ -182,6 +185,14 @@ jobs:
         with:
           name: siga-companion-apk
           path: dist/
+          if-no-files-found: error
+
+      # Not part of the public release: a phone can't install it.
+      - name: Attach the bundle for Google Play
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: siga-companion-play-bundle
+          path: build/app/outputs/bundle/release/app-release.aab
           if-no-files-found: error
 
   release:

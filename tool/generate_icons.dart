@@ -1,5 +1,5 @@
-// Makes the app and notification icons from the logo in
-// lib/core/widgets/app_logo.dart. Run from the project folder:
+// Makes the app and notification icons, and the pictures for Google Play, from
+// the logo in lib/core/widgets/app_logo.dart. Run from the project folder:
 //
 //   flutter test tool/generate_icons.dart
 
@@ -8,11 +8,13 @@ import 'dart:io';
 import 'dart:typed_data';
 import 'dart:ui';
 
+import 'package:flutter/services.dart' show FontLoader;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:siga_companion/core/widgets/app_logo.dart';
 
 const _android = 'android/app/src/main/res';
 const _ios = 'ios/Runner/Assets.xcassets';
+const _play = 'docs/google-play';
 
 void main() => test('generate icons', () async {
   const densities = {
@@ -62,7 +64,59 @@ void main() => test('generate icons', () async {
       _rounded,
     );
   }
+
+  // Google rounds the corners itself.
+  await _savePng('$_play/icon-512.png', 512, _full);
+  final font = File('assets/fonts/Manrope.ttf').readAsBytesSync();
+  await (FontLoader(
+    'Manrope',
+  )..addFont(Future.value(ByteData.sublistView(font)))).load();
+  final recorder = PictureRecorder();
+  _feature(Canvas(recorder));
+  await _writeOpaquePng(
+    '$_play/feature-1024x500.png',
+    await recorder.endRecording().toImage(1024, 500),
+  );
 });
+
+/// The wide picture at the top of the Google Play page.
+void _feature(Canvas canvas) {
+  canvas.drawRect(
+    const Rect.fromLTWH(0, 0, 1024, 500),
+    Paint()..color = const Color(0xFFF7F6F3),
+  );
+  canvas
+    ..save()
+    ..translate(96, 130)
+    ..scale(2.4);
+  _rounded(canvas);
+  canvas.restore();
+  void text(String words, double top, double size, int weight, Color color) {
+    final builder = ParagraphBuilder(ParagraphStyle(fontFamily: 'Manrope'))
+      ..pushStyle(
+        TextStyle(
+          color: color,
+          fontSize: size,
+          height: 1.25,
+          fontVariations: [FontVariation.weight(weight.toDouble())],
+        ),
+      )
+      ..addText(words);
+    canvas.drawParagraph(
+      builder.build()..layout(const ParagraphConstraints(width: 560)),
+      Offset(400, top),
+    );
+  }
+
+  text('SIGA Companion', 150, 60, 700, const Color(0xFF231F1A));
+  text(
+    'All your electric bills, for every house, in one place.',
+    240,
+    34,
+    500,
+    const Color(0xFF625E57),
+  );
+}
 
 void _full(Canvas canvas) {
   paintLogoBackground(canvas);
@@ -115,8 +169,10 @@ Future<void> _savePng(
 
 /// The App Store refuses icons with a transparency channel, which Flutter's
 /// own PNGs always have, so this writes a plain RGB one.
-Future<void> _saveOpaquePng(String path, double pixels) async {
-  final image = await _render(pixels, _full);
+Future<void> _saveOpaquePng(String path, double pixels) async =>
+    _writeOpaquePng(path, await _render(pixels, _full));
+
+Future<void> _writeOpaquePng(String path, Image image) async {
   final rgba = (await image.toByteData())!;
   final rows = BytesBuilder();
   for (var y = 0; y < image.height; y++) {
