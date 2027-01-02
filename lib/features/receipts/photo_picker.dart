@@ -16,14 +16,15 @@ class PhotoPicker {
   final _picker = ImagePicker();
   String? _lost;
 
-  /// The path of the photo. Null if the user changed their mind.
-  Future<String?> pick({required bool camera}) async {
-    // Large enough to read small print, small enough to keep for years.
+  /// The path of the photo. Null if the user changed their mind. Reading text
+  /// [forScan] takes a larger one than keeping it for years.
+  Future<String?> pick({required bool camera, bool forScan = false}) async {
+    final size = forScan ? 2600.0 : 1600.0;
     final photo = await _picker.pickImage(
       source: camera ? ImageSource.camera : ImageSource.gallery,
-      maxWidth: 1600,
-      maxHeight: 1600,
-      imageQuality: 75,
+      maxWidth: size,
+      maxHeight: size,
+      imageQuality: forScan ? 90 : 75,
       requestFullMetadata: false,
     );
     return photo?.path;

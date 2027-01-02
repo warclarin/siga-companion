@@ -21,6 +21,7 @@ import 'features/backup/backup_files.dart';
 import 'features/receipts/photo_picker.dart';
 import 'features/home_widget/home_widget.dart';
 import 'features/reminders/notification_service.dart';
+import 'features/scan/bill_reader.dart';
 
 /// Overridden in tests to fix the current time.
 final clockProvider = Provider<DateTime Function()>((ref) => DateTime.now);
@@ -44,6 +45,8 @@ final billsStoreProvider = Provider<BillsStore>((ref) => BillsStore());
 final receiptStoreProvider = Provider<ReceiptStore>(
   (ref) => const ReceiptStore(),
 );
+
+final billReaderProvider = Provider<BillReader>((ref) => const BillReader());
 
 final photoPickerProvider = Provider<PhotoPicker>((ref) => PhotoPicker());
 

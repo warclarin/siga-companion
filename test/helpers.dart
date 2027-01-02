@@ -105,7 +105,7 @@ class FakePhotos implements PhotoPicker {
   final discarded = <String>[];
 
   @override
-  Future<String?> pick({required bool camera}) async {
+  Future<String?> pick({required bool camera, bool forScan = false}) async {
     asked.add(camera ? 'camera' : 'gallery');
     if (fails) throw Exception('No camera here.');
     return next;

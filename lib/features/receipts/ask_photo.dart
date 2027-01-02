@@ -12,6 +12,7 @@ Future<bool> withPhoto(
   BuildContext context,
   WidgetRef ref, {
   required String title,
+  bool forScan = false,
   required Future<void> Function(String path) use,
 }) async {
   final picker = ref.read(photoPickerProvider);
@@ -27,7 +28,7 @@ Future<bool> withPhoto(
   if (source == null) return false;
   final path = source == _Source.lost
       ? lost
-      : await picker.pick(camera: source == _Source.camera);
+      : await picker.pick(camera: source == _Source.camera, forScan: forScan);
   if (path == null) return false;
   try {
     await use(path);

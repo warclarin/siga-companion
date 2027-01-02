@@ -8,6 +8,7 @@ import 'package:siga_companion/data/models/bill.dart';
 import 'package:siga_companion/features/bills/bill_form.dart';
 import 'package:siga_companion/features/bills/bills_tab.dart';
 import 'package:siga_companion/features/receipts/receipt_screen.dart';
+import 'package:siga_companion/features/share/bill_picture.dart';
 import 'package:siga_companion/providers.dart';
 
 import '../../helpers.dart';
@@ -44,6 +45,7 @@ void main() {
     bool broken = false,
   }) => pumpApp(
     tester,
+    accounts: const [home],
     bills: [bill],
     screen: _screen,
     receipts: receipts,
@@ -259,6 +261,23 @@ void main() {
     });
     await tester.pumpAndSettle();
     expect(find.textContaining('no longer on your phone'), findsOneWidget);
+  });
+
+  testWidgets('the picture of a shared bill leaves the receipt out', (
+    tester,
+  ) async {
+    await pump(tester, _withPhoto);
+    await tester.tap(find.byTooltip('Options for Nov 2026'));
+    await tester.pumpAndSettle();
+    await tap(tester, 'Share');
+    expect(find.byType(BillPicture), findsOneWidget);
+    expect(
+      find.descendant(
+        of: find.byType(BillPicture),
+        matching: find.byType(ReceiptPhoto),
+      ),
+      findsNothing,
+    );
   });
 
   testWidgets('deleting the bill deletes its photo', (tester) async {

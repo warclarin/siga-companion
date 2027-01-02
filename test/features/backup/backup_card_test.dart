@@ -1,3 +1,5 @@
+import 'dart:typed_data';
+
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:siga_companion/data/backup.dart';
@@ -65,6 +67,19 @@ void main() {
       status: BackupStatus(lastBackup: DateTime(2026, 9, 26)),
     );
     expect(find.text(_old), findsOneWidget);
+  });
+
+  testWidgets('a backup from here has the receipts too', (tester) async {
+    final files = FakeFiles();
+    await pumpApp(
+      tester,
+      accounts: const [home],
+      bills: [..._bills.take(2), _bills.last.withReceipt('a1.jpg')],
+      receipts: FakeReceipts({'a1.jpg': Uint8List(3)}),
+      overrides: [backupFilesProvider.overrideWithValue(files)],
+    );
+    await _tap(tester, 'Save a backup');
+    expect(Backup.decode(files.text!).photos, {'a1.jpg': Uint8List(3)});
   });
 
   testWidgets('saves a backup and goes away', (tester) async {

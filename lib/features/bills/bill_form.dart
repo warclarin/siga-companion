@@ -13,6 +13,8 @@ import '../../data/receipt_store.dart';
 import '../../providers.dart';
 import '../receipts/ask_photo.dart';
 import '../receipts/receipt_field.dart';
+import '../scan/bill_parser.dart';
+import '../scan/scan_section.dart';
 import 'month_dialog.dart';
 import 'number_input.dart';
 
@@ -59,6 +61,12 @@ class _BillFormState extends ConsumerState<BillForm> {
 
   /// A photo is on its way.
   bool _adding = false;
+
+  /// What was filled in from photos of the bill.
+  BillScan _scanned = const BillScan();
+  bool _reading = false;
+  String? _scanNote;
+  bool _monthPicked = false;
   bool _saving = false;
   String? _error;
 
@@ -125,7 +133,11 @@ class _BillFormState extends ConsumerState<BillForm> {
       first: _firstDate,
       last: _lastDate,
     );
-    if (month != null && mounted) _change(() => _period = month);
+    if (month == null || !mounted) return;
+    _change(() {
+      _period = month;
+      _monthPicked = true;
+    });
   }
 
   Future<void> _pickDueDate() async {
@@ -193,8 +205,85 @@ class _BillFormState extends ConsumerState<BillForm> {
     });
   }
 
+  Future<void> _scan() async {
+    setState(() {
+      _reading = true;
+      _scanNote = null;
+    });
+    String? note;
+    try {
+      await withPhoto(
+        context,
+        ref,
+        title: 'Scan bill',
+        forScan: true,
+        use: (path) async {
+          final lines = await ref.read(billReaderProvider).read(path);
+          if (!mounted) return;
+          final scan = parseBill(lines, today: _today);
+          note = scan.isEmpty
+              ? 'Nothing could be read from this photo. Try a clearer one, or '
+                    'type in the details.'
+              : _fill(scan)
+              ? 'Check these against your bill: ${_scannedNames.join(', ')}.'
+              : 'You already filled in what was read, so nothing was changed.';
+        },
+      );
+    } catch (error) {
+      debugPrint('Could not scan the bill: $error');
+      note = 'The photo could not be read. Try again, or type in the details.';
+    }
+    if (!mounted) return;
+    setState(() {
+      _reading = false;
+      _scanNote = note;
+    });
+  }
+
+  String? get _scannedAmount => _scanned.amount?.toStringAsFixed(2);
+  String? get _scannedKwh =>
+      _scanned.kwh == null ? null : numberText(_scanned.kwh!);
+
+  /// Puts what was read in the fields that are empty or still have what an
+  /// earlier photo put there. Anything else is the user's own, and stays. False
+  /// if nothing was put anywhere.
+  bool _fill(BillScan scan) {
+    bool isFree(TextEditingController field, String? scanned) =>
+        field.text.trim().isEmpty || field.text == scanned;
+    final month = _monthPicked ? null : scan.month;
+    final amount = isFree(_amount, _scannedAmount) ? scan.amount : null;
+    final dueDate = _dueDate == null || _dueDate == _scanned.dueDate
+        ? scan.dueDate
+        : null;
+    final kwh = isFree(_kwh, _scannedKwh) ? scan.kwh : null;
+    if (month == null && amount == null && dueDate == null && kwh == null) {
+      return false;
+    }
+    _scanned = BillScan(
+      month: month ?? _scanned.month,
+      amount: amount ?? _scanned.amount,
+      dueDate: dueDate ?? _scanned.dueDate,
+      kwh: kwh ?? _scanned.kwh,
+    );
+    if (amount != null) _amount.text = _scannedAmount!;
+    if (kwh != null) _kwh.text = _scannedKwh!;
+    _change(() {
+      _period = month ?? _period;
+      _dueDate = dueDate ?? _dueDate;
+    });
+    return true;
+  }
+
+  /// The fields that still have what was read.
+  List<String> get _scannedNames => [
+    if (_scanned.month != null && !_monthPicked) 'month',
+    if (_scanned.amount != null && _amount.text == _scannedAmount) 'amount',
+    if (_scanned.dueDate != null && _dueDate == _scanned.dueDate) 'due date',
+    if (_scanned.kwh != null && _kwh.text == _scannedKwh) 'kWh used',
+  ];
+
   Future<void> _submit() async {
-    if (_saving || _adding) return;
+    if (_saving || _adding || _reading) return;
     final invalid = _formKey.currentState!.validateGranularly();
     if (invalid.isNotEmpty) {
       // It can be out of view on a small screen.
@@ -287,6 +376,12 @@ class _BillFormState extends ConsumerState<BillForm> {
                     if (_error case final error?)
                       ErrorMessage(error, key: _errorKey),
                     const Text('Only the month and the amount are needed.'),
+                    if (widget.bill == null)
+                      ScanSection(
+                        reading: _reading,
+                        onScan: _reading || _adding ? null : _scan,
+                        note: _scanNote,
+                      ),
                     PickerField(
                       label: 'Month',
                       value: formatMonth(_period),
@@ -389,7 +484,7 @@ class _BillFormState extends ConsumerState<BillForm> {
                       if (_photoError case final error?) ErrorMessage(error),
                       ReceiptField(
                         name: _receipt,
-                        onAdd: _adding ? null : _addReceipt,
+                        onAdd: _adding || _reading ? null : _addReceipt,
                         onRemove: () => _setReceipt(''),
                       ),
                     ],
@@ -404,7 +499,7 @@ class _BillFormState extends ConsumerState<BillForm> {
           child: SizedBox(
             width: double.infinity,
             child: FilledButton(
-              onPressed: _saving || _adding ? null : _submit,
+              onPressed: _saving || _adding || _reading ? null : _submit,
               child: Text(_saving ? 'Saving…' : 'Save bill'),
             ),
           ),

@@ -92,8 +92,8 @@ class _BackupSectionState extends ConsumerState<BackupSection> {
       const SectionHeader(
         'Backup',
         subtitle:
-            'Keep a copy of your accounts and bills in case you lose or change '
-            'your phone. Anyone who has the file can read them.',
+            'Keep a copy of your accounts, bills and receipts in case you lose '
+            'or change your phone. Anyone who has the file can read them.',
       ),
       AppCard(
         padding: const EdgeInsets.symmetric(vertical: Gap.sm),
