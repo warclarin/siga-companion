@@ -9,7 +9,6 @@ Bill _bill({
   double? kwh,
   bool paid = false,
   DateTime? paidDate,
-  String reference = '',
   String receipt = '',
   String note = '',
 }) => Bill(
@@ -21,7 +20,6 @@ Bill _bill({
   kwh: kwh,
   paid: paid,
   paidDate: paidDate,
-  reference: reference,
   receipt: receipt,
   note: note,
 );
@@ -46,7 +44,6 @@ void main() {
         kwh: 176.5,
         paid: true,
         paidDate: DateTime(2026, 12, 28),
-        reference: '9021 AB7',
         receipt: 'a1.jpg',
         note: 'Paid in cash',
       ),
@@ -58,7 +55,6 @@ void main() {
     expect(bill.kwh, 176.5);
     expect(bill.paid, isTrue);
     expect(bill.paidDate, DateTime(2026, 12, 28));
-    expect(bill.reference, '9021 AB7');
     expect(bill.receipt, 'a1.jpg');
     expect(bill.note, 'Paid in cash');
   });
@@ -69,15 +65,11 @@ void main() {
     expect(bill.kwh, isNull);
     expect(bill.paid, isFalse);
     expect(bill.paidDate, isNull);
-    expect(bill.reference, '');
     expect(bill.note, '');
   });
 
-  test('a bill saved before there were references and receipts loads', () {
-    final json = _bill(paid: true).toJson()
-      ..remove('reference')
-      ..remove('receipt');
-    expect(Bill.fromJson(json).reference, '');
+  test('a bill saved before there were receipts loads', () {
+    final json = _bill(paid: true).toJson()..remove('receipt');
     expect(Bill.fromJson(json).receipt, '');
   });
 
@@ -86,7 +78,6 @@ void main() {
     final paid = bill.markPaid(DateTime(2026, 12, 25));
     expect(paid.receipt, 'a1.jpg');
     expect(paid.markUnpaid().receipt, 'a1.jpg');
-    expect(paid.withReference('X').receipt, 'a1.jpg');
     expect(paid.withReceipt('').toJson(), {...paid.toJson(), 'receipt': ''});
   });
 
@@ -126,14 +117,6 @@ void main() {
     final unpaid = paid.markUnpaid();
     expect(unpaid.paid, isFalse);
     expect(unpaid.paidDate, isNull);
-  });
-
-  test('the reference stays through marking as unpaid by mistake', () {
-    final paid = _bill(reference: 'AB12').markPaid(DateTime(2026, 12, 25));
-    expect(paid.reference, 'AB12');
-    expect(paid.markUnpaid().reference, 'AB12');
-    final changed = paid.withReference('CD34');
-    expect(changed.toJson(), {...paid.toJson(), 'reference': 'CD34'});
   });
 
   test('the cost per kWh needs some usage', () {

@@ -12,7 +12,7 @@ final _plainName = RegExp(r'^[A-Za-z0-9_-]{1,80}\.jpg$');
 /// another folder.
 bool isReceiptName(String name) => _plainName.hasMatch(name);
 
-/// Keeps photos of receipts in the app's own files, where other apps cannot
+/// Keeps photos of receipts and accounts in the app's own files, where other apps cannot
 /// see them. A photo never changes: another one gets another name.
 class ReceiptStore {
   const ReceiptStore({this._home = getApplicationSupportDirectory});

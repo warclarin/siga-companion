@@ -27,20 +27,32 @@ using more electricity than last month.
 **It is read.** Set the day your meter is usually read, and get a reminder on that
 day. If the month ends without a bill, the app reminds you to add it.
 
-**It arrives.** Type in the month and the amount. The due date, the kWh and a
-note are optional.
+**It arrives.** Tap *Scan bill* and take a photo of it, then check what the app
+filled in. Or type in the month and the amount yourself. The due date, the kWh
+and a note are optional.
 
 **It's due.** Home adds up what you owe across all your accounts and points out
 what is overdue. You get a reminder 3 days before a bill is due, and on the day.
 
 **You pay it.** Tap *Pay bill*. The app copies your account number and opens
 GCash or Maya. You pay there, then come back and mark the bill as paid. You can
-keep the payment's reference number with it.
+keep a photo of the receipt with it.
 
 **You compare it.** Add the kWh, and each month becomes a column on a chart with
 a rough cost per kWh. A big jump gets a warning. The Year tab adds up each year
-and compares its months with the year before. After 3 bills you also get a rough
-guess of the next one.
+and compares its months with the year before, and Year overview on Home does the
+same for all your accounts together. After 3 bills you also get a rough guess of
+the next one.
+
+## Make it yours
+
+- **Icon or photo.** Give each account its own icon, or a photo of the house. Open
+  the menu beside an account and tap **Edit**.
+- **Widget.** Put what you owe and what is due next on your phone's home screen.
+  Hold an empty spot there, tap **Widgets**, and look for SIGA Companion.
+- **Filipino.** Switch in **Settings → Language / Wika**.
+- **Share a bill.** Send a bill as a picture, for example to a tenant. Your account
+  number is left out unless you turn it on.
 
 ## Reminders
 
@@ -69,20 +81,23 @@ Even with notifications off, Home shows which accounts are still missing a bill.
 ## Your bills stay yours
 
 No sign-up, no ads, and no internet access: the app doesn't ask Android for it.
-Everything you type stays on your phone.
+Everything you type stays on your phone. Scanned bills are read on the phone too.
 
 That also means there is no copy anywhere else unless you make one. In
-**Settings → Backup** you can save all your accounts and bills to a file, in a
-place you choose, and restore them from it on this phone or a new one. Restoring
+**Settings → Backup** you can save all your accounts, bills and photos to a
+file, in a place you choose, and restore them from it on this phone or a new one. Restoring
 replaces what is in the app. The file is not locked, so anyone who has it can
 read your bills.
 
-Your phone's own backup may include your bills too. Without either, uninstalling
+Your phone's own backup may include your bills too, but its online copy leaves
+out the photos. Without either, uninstalling
 the app or clearing its data deletes them.
 
 ## Good to know
 
-- You type in your bills yourself. The app doesn't fetch them.
+- You scan or type in your bills yourself. The app doesn't fetch them.
+- Scanning fills in only what it can read clearly. Always check it against the
+  paper bill.
 - It can't see payments you make in GCash or Maya, so mark each bill as paid.
 - The cost per kWh is the whole bill divided by its kWh, not your official rate.
 
@@ -111,10 +126,12 @@ flutter analyze && flutter test
 
 | Folder | What is in it |
 |---|---|
-| `lib/features/` | The screens: accounts, bills, payment, usage, year, reminders, backup, settings |
+| `lib/features/` | The screens: accounts, bills, scanning, receipts, payment, usage, year, sharing, reminders, backup, settings |
 | `lib/data/` | Bills and accounts, and how they are saved on the phone |
-| `lib/core/` | Theme, logo, date and peso formats, shared widgets |
+| `lib/core/` | Theme, logo, languages, date and peso formats, shared widgets |
 | `lib/providers.dart` | App state, and totals such as what is owed |
+
+Every text is written in both languages, side by side: `t('Add bill', 'Magdagdag ng bill')`.
 
 The app and notification icons are drawn in code. After changing `lib/core/widgets/app_logo.dart`,
 run `flutter test tool/generate_icons.dart` to remake them.

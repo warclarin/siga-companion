@@ -24,6 +24,8 @@ void main() {
   testWidgets('a new account can have a reading day', (tester) async {
     await pumpApp(tester, screen: const AddAccountScreen());
     await tester.enterText(find.byType(TextField).first, 'Rental');
+    // The form scrolls to what is typed.
+    await tester.pumpAndSettle();
     await _tap(tester, _picker);
     await _tap(tester, find.widgetWithText(TextButton, '23'));
     expect(find.text('Every 23rd'), findsOneWidget);

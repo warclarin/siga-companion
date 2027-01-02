@@ -6,6 +6,20 @@ import 'package:path_provider/path_provider.dart';
 
 final _uuid = RegExp(r'^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$');
 
+/// What a photo is for, which decides how large it has to be. Reading text takes
+/// a larger one than keeping it for years.
+enum PhotoUse {
+  scan(2600, 90),
+  receipt(1600, 75),
+  account(512, 80);
+
+  const PhotoUse(this.size, this.quality);
+
+  /// The most pixels along each side.
+  final double size;
+  final int quality;
+}
+
 /// Gets a photo from the phone's own camera app or gallery, so the app needs no
 /// permission for either. Every photo is a copy in the app's cache. Whoever asks
 /// for one calls [discard] when done with it.
@@ -16,15 +30,13 @@ class PhotoPicker {
   final _picker = ImagePicker();
   String? _lost;
 
-  /// The path of the photo. Null if the user changed their mind. Reading text
-  /// [forScan] takes a larger one than keeping it for years.
-  Future<String?> pick({required bool camera, bool forScan = false}) async {
-    final size = forScan ? 2600.0 : 1600.0;
+  /// The path of the photo. Null if the user changed their mind.
+  Future<String?> pick({required bool camera, required PhotoUse use}) async {
     final photo = await _picker.pickImage(
       source: camera ? ImageSource.camera : ImageSource.gallery,
-      maxWidth: size,
-      maxHeight: size,
-      imageQuality: forScan ? 90 : 75,
+      maxWidth: use.size,
+      maxHeight: use.size,
+      imageQuality: use.quality,
       requestFullMetadata: false,
     );
     return photo?.path;

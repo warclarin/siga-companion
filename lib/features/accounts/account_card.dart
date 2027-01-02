@@ -12,7 +12,7 @@ import '../../providers.dart';
 import '../account_detail/account_detail_screen.dart';
 import '../bills/overdue_pill.dart';
 import 'add_account_screen.dart';
-import 'nickname.dart';
+import 'account_picture.dart';
 
 enum _Action { edit, delete }
 
@@ -59,7 +59,6 @@ class AccountCard extends ConsumerWidget {
         .requireValue;
     // At large text sizes the words need the room more than the picture does.
     final showIcon = MediaQuery.textScalerOf(context).scale(16) <= 24;
-    final kind = AccountKind.of(account.nickname);
     final unpaid = bills.any((bill) => !bill.paid);
     return AppCard(
       onTap: () => _open(context, AccountDetailScreen(account: account)),
@@ -68,7 +67,11 @@ class AccountCard extends ConsumerWidget {
       child: Row(
         children: [
           if (showIcon) ...[
-            IconTile(kind.icon, color: kind.color),
+            AccountPicture(
+              nickname: account.nickname,
+              icon: account.icon,
+              photo: account.photo,
+            ),
             const SizedBox(width: 12),
           ],
           Expanded(

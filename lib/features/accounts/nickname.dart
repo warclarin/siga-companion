@@ -5,13 +5,21 @@ import '../../core/theme.dart';
 
 const nicknameMaxLength = 30;
 
-/// What an account's nickname says it is for. Each has its own icon and
-/// colour, which works in light and dark mode.
+/// What an account can be for. Each has its own icon and colour, which works in
+/// light and dark mode. Saved by name, so do not rename any.
 enum AccountKind {
   home('Home', Icons.home_outlined, brandOrange),
   rental('Rental', Icons.apartment_outlined, Color(0xFF7F56E0)),
   store('Store', Icons.storefront_outlined, Color(0xFF2F63C4)),
-  other(null, Icons.home_work_outlined, Color(0xFF0C857C));
+  other(null, Icons.home_work_outlined, Color(0xFF0C857C)),
+  family(null, Icons.family_restroom_outlined, Color(0xFFC2417C)),
+  office(null, Icons.work_outline, Color(0xFF546478)),
+  farm(null, Icons.agriculture_outlined, Color(0xFF3F7D2C)),
+  restaurant(null, Icons.restaurant_outlined, Color(0xFFC0392B)),
+  workshop(null, Icons.handyman_outlined, Color(0xFF8A6116)),
+  school(null, Icons.school_outlined, Color(0xFF2F63C4)),
+  church(null, Icons.church_outlined, Color(0xFF7F56E0)),
+  water(null, Icons.water_drop_outlined, Color(0xFF0C7FA8));
 
   const AccountKind(this.suggestion, this.icon, this.color);
 
@@ -20,12 +28,31 @@ enum AccountKind {
   final IconData icon;
   final Color color;
 
-  static AccountKind of(String nickname) => values.firstWhere(
-    (kind) => switch (kind.suggestion) {
-      final name? => nickname.toLowerCase().contains(name.toLowerCase()),
-      null => true,
-    },
-  );
+  /// What the icon is called, for screen readers.
+  String get label => switch (this) {
+    home => t('Home', 'Bahay'),
+    rental => t('Rental', 'Paupahan'),
+    store => t('Store', 'Tindahan'),
+    other => t('Buildings', 'Mga gusali'),
+    family => t('Family', 'Pamilya'),
+    office => t('Office', 'Opisina'),
+    farm => t('Farm', 'Bukid'),
+    restaurant => t('Restaurant', 'Kainan'),
+    workshop => t('Workshop', 'Talyer'),
+    school => t('School', 'Paaralan'),
+    church => t('Church', 'Simbahan'),
+    water => t('Water pump', 'Bomba ng tubig'),
+  };
+
+  /// The one picked as [icon], or else the one that fits [nickname].
+  static AccountKind of(String nickname, {String icon = ''}) =>
+      values.asNameMap()[icon] ??
+      values.firstWhere(
+        (kind) => switch (kind.suggestion) {
+          final name? => nickname.toLowerCase().contains(name.toLowerCase()),
+          null => true,
+        },
+      );
 }
 
 String? validateNickname(String? value) => (value ?? '').trim().isEmpty

@@ -268,6 +268,22 @@ class AccountsNotifier extends _SavedListNotifier<SavedAccount> {
   Future<void> _write(List<SavedAccount> items) =>
       ref.read(accountsStoreProvider).save(items);
 
+  /// Also deletes the photos that no account has any more, once that is saved.
+  @override
+  Future<void> _change(
+    List<SavedAccount> Function(List<SavedAccount> current) change,
+  ) async {
+    var unused = <String>{};
+    await super._change((current) {
+      final changed = change(current);
+      unused = accountPhotosOf(current).difference(accountPhotosOf(changed));
+      return changed;
+    });
+    for (final name in unused) {
+      await ref.read(receiptStoreProvider).delete(name);
+    }
+  }
+
   /// Throws [StateError] if the account number is already saved.
   Future<void> add(SavedAccount account) => _change((current) {
     _checkNumber(current, account);
@@ -355,13 +371,6 @@ class BillsNotifier extends _SavedListNotifier<Bill> {
     ],
   );
 
-  Future<void> setReference(String id, String reference) => _change(
-    (current) => [
-      for (final b in current)
-        if (b.id == id) b.withReference(reference) else b,
-    ],
-  );
-
   /// Marking as paid records today as the date. Undoing it clears the date.
   Future<void> setPaid(String id, bool paid) {
     final now = ref.read(clockProvider)();
@@ -382,14 +391,24 @@ Set<String> receiptsOf(Iterable<Bill> bills) => {
     if (bill.receipt.isNotEmpty) bill.receipt,
 };
 
-/// Deletes photos that no bill has, such as when the phone closed the app
-/// before the bill was saved. Only for when the app starts.
+/// The names of the photos that [accounts] have.
+Set<String> accountPhotosOf(Iterable<SavedAccount> accounts) => {
+  for (final account in accounts)
+    if (account.photo.isNotEmpty) account.photo,
+};
+
+/// Deletes photos that no bill or account has, such as when the phone closed the app
+/// before it was saved. Only for when the app starts.
 Future<void> deleteUnusedReceipts(ProviderContainer container) async {
   try {
     final bills = await container.read(billsProvider.future);
-    await container.read(receiptStoreProvider).keepOnly(receiptsOf(bills));
+    final accounts = await container.read(accountsProvider.future);
+    await container.read(receiptStoreProvider).keepOnly({
+      ...receiptsOf(bills),
+      ...accountPhotosOf(accounts),
+    });
   } catch (error) {
-    // Without the bills there is no telling which photos they have.
+    // Without both there is no telling which photos they have.
     debugPrint('Could not look for unused receipts: $error');
   }
 }
@@ -463,18 +482,25 @@ Future<void> restoreBackup(WidgetRef ref, Backup backup) async {
     }
   }
 
+  /// A new name, as the phone may still have a photo with this one. Empty
+  /// without a photo.
+  Future<String> write(String name) async {
+    final photo = backup.photos[name];
+    if (photo == null) return '';
+    final copy = await receipts.write(photo);
+    written.add(copy);
+    return copy;
+  }
+
+  final List<SavedAccount> restoredAccounts;
   try {
+    restoredAccounts = [
+      for (final account in backup.accounts)
+        account.withPhoto(await write(account.photo)),
+    ];
     final restored = <Bill>[];
     for (final bill in backup.bills) {
-      final photo = backup.photos[bill.receipt];
-      if (photo == null) {
-        restored.add(bill.withReceipt(''));
-        continue;
-      }
-      // A new name, as the phone may still have a photo with this one.
-      final name = await receipts.write(photo);
-      written.add(name);
-      restored.add(bill.withReceipt(name));
+      restored.add(bill.withReceipt(await write(bill.receipt)));
     }
     await bills.replaceAll(restored);
   } catch (_) {
@@ -482,7 +508,7 @@ Future<void> restoreBackup(WidgetRef ref, Backup backup) async {
     rethrow;
   }
   try {
-    await accounts.replaceAll(backup.accounts);
+    await accounts.replaceAll(restoredAccounts);
   } catch (_) {
     if (before != null) {
       await bills.replaceAll(before);

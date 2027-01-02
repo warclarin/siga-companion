@@ -17,7 +17,6 @@ import '../share/share_sheet.dart';
 import 'bill_form.dart';
 import 'bill_row.dart';
 import 'overdue_pill.dart';
-import 'reference_dialog.dart';
 import 'spending_trend.dart';
 
 class BillsTab extends ConsumerStatefulWidget {
@@ -72,15 +71,6 @@ class _BillsTabState extends ConsumerState<BillsTab> {
     );
   }
 
-  Future<void> _addReference(Bill bill) async {
-    final reference = await askReference(context);
-    if (reference == null || reference.isEmpty || !mounted) return;
-    await saveOrWarn(
-      context,
-      () => ref.read(billsProvider.notifier).setReference(bill.id, reference),
-    );
-  }
-
   Future<void> _delete(Bill bill) async {
     final confirmed = await confirmRemoval(
       context,
@@ -124,9 +114,6 @@ class _BillsTabState extends ConsumerState<BillsTab> {
           ? null
           : () => showShareSheet(context, bill: bill, account: account),
       // Asked right after paying, while the receipt is at hand.
-      onAddReference: bill.paid && bill.id == _moved && bill.reference.isEmpty
-          ? () => _addReference(bill)
-          : null,
       onViewReceipt: bill.paid && bill.receipt.isNotEmpty
           ? () => openReceipt(context, bill.receipt)
           : null,

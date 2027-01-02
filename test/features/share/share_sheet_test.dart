@@ -33,7 +33,6 @@ final _unpaid = bill(
   amount: 2310.8,
   dueDate: DateTime(2027, 1, 4),
   kwh: 176.5,
-  reference: 'REF123',
   note: 'Two aircons',
 );
 final _paid = bill(
@@ -43,7 +42,6 @@ final _paid = bill(
   dueDate: DateTime(2027, 1, 4),
   paid: true,
   paidDate: DateTime(2026, 12, 2),
-  reference: 'REF123',
   note: 'Two aircons',
 );
 
@@ -158,9 +156,7 @@ void main() {
     await tester.tap(toggle);
     await tester.pumpAndSettle();
     expect(number, findsOneWidget);
-    for (final secret in ['REF123', 'Two aircons']) {
-      expect(_inPicture(find.textContaining(secret)), findsNothing);
-    }
+    expect(_inPicture(find.textContaining('Two aircons')), findsNothing);
   });
 
   testWidgets('there is no switch without an account number', (tester) async {

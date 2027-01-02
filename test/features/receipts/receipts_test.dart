@@ -294,6 +294,10 @@ void main() {
     testWidgets('everything is readable in ${brightness.name} mode', (
       tester,
     ) async {
+      // Tall enough that no field is cut off at the edge.
+      tester.view.physicalSize = const Size(800, 1600);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
       final semantics = tester.ensureSemantics();
       Future<void> check() async {
         await expectLater(tester, meetsGuideline(textContrastGuideline));

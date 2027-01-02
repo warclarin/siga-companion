@@ -8,8 +8,8 @@ import '../../data/models/bill.dart';
 import '../../data/models/saved_account.dart';
 
 /// [bill] as a picture to send to someone else. Looks the same on every phone:
-/// always light, and with text of a fixed size. Leaves out the note and the
-/// payment's reference number, which are the user's own.
+/// always light, and with text of a fixed size. Leaves out the note,
+/// which is the user's own.
 class BillPicture extends StatelessWidget {
   const BillPicture({
     super.key,

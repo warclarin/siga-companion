@@ -88,34 +88,6 @@ void main() {
     expect(top(find.text('Paid bills')), lessThan(top(_row('Nov 2026'))));
   });
 
-  testWidgets('a paid bill shows its reference after the paid date', (
-    tester,
-  ) async {
-    useNarrowLargeText(tester);
-    final reference = 'A1' * 20;
-    await pumpApp(
-      tester,
-      bills: [
-        bill(
-          'nov',
-          period: DateTime(2026, 11),
-          paid: true,
-          paidDate: DateTime(2026, 12, 2),
-          reference: reference,
-        ),
-        bill('oct', period: DateTime(2026, 10), paid: true),
-      ],
-      screen: _screen,
-    );
-    await tester.scrollUntilVisible(find.text('Oct 2026'), 200);
-    expect(
-      tester.getTopLeft(_inRow('Nov 2026', 'Ref. $reference')).dy,
-      greaterThan(tester.getTopLeft(_inRow('Nov 2026', 'Paid Dec 2, 2026')).dy),
-    );
-    // Nothing is shown for a bill without one.
-    expect(find.textContaining('Ref.'), findsOneWidget);
-  });
-
   testWidgets('unpaid bills run by due date, so overdue ones come first', (
     tester,
   ) async {
@@ -418,61 +390,6 @@ void main() {
     await tester.pumpAndSettle();
     await _choose(tester, 'Dec 2026', 'Mark as unpaid');
     expect(find.text('Undo'), findsNothing);
-  });
-
-  testWidgets('right after paying it offers to add the reference number', (
-    tester,
-  ) async {
-    await pumpApp(tester, bills: [_december, _november], screen: _screen);
-    final offer = find.text('Add reference number');
-    expect(offer, findsNothing);
-
-    await tester.tap(find.text('Mark as paid'));
-    await tester.pumpAndSettle();
-    // Only for the bill that was just paid.
-    expect(offer, findsOneWidget);
-    await tester.tap(offer);
-    await tester.pumpAndSettle();
-    await tester.tap(find.text('Cancel'));
-    await tester.pumpAndSettle();
-    expect(offer, findsOneWidget);
-
-    await tester.tap(offer);
-    await tester.pumpAndSettle();
-    await tester.enterText(find.byType(TextField), ' 9021 AB7 ');
-    await tester.tap(find.text('Save'));
-    await tester.pumpAndSettle();
-    expect(offer, findsNothing);
-    expect(_inRow('Dec 2026', 'Ref. 9021 AB7'), findsOneWidget);
-
-    // Unpaid by mistake: hidden, and back when it is paid again.
-    await _choose(tester, 'Dec 2026', 'Mark as unpaid');
-    expect(find.textContaining('9021 AB7'), findsNothing);
-    await tester.tap(find.text('Mark as paid'));
-    await tester.pumpAndSettle();
-    expect(_inRow('Dec 2026', 'Ref. 9021 AB7'), findsOneWidget);
-  });
-
-  testWidgets('the reference question fits a narrow screen with large text', (
-    tester,
-  ) async {
-    useNarrowLargeText(tester);
-    await pumpApp(tester, bills: [_december], screen: _screen);
-    await tester.scrollUntilVisible(find.text('Mark as paid'), 100);
-    await tester.ensureVisible(find.text('Mark as paid'));
-    await tester.pumpAndSettle();
-    await tester.tap(find.text('Mark as paid'));
-    await tester.pumpAndSettle();
-    // On so small a screen the message covers the list for a moment.
-    await tester.pump(const Duration(seconds: 7));
-    await tester.pumpAndSettle();
-    final offer = find.text('Add reference number');
-    await tester.scrollUntilVisible(offer, 100);
-    await tester.ensureVisible(offer);
-    await tester.pumpAndSettle();
-    await tester.tap(offer);
-    await tester.pumpAndSettle();
-    expect(find.byType(AlertDialog), findsOneWidget);
   });
 
   testWidgets('a failed save is not reported as paid', (tester) async {

@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -8,7 +10,11 @@ import '../../core/widgets/picker_field.dart';
 import '../../core/widgets/surfaces.dart';
 import '../../data/models/account_number.dart';
 import '../../data/models/saved_account.dart';
+import '../../data/receipt_store.dart';
 import '../../providers.dart';
+import '../receipts/ask_photo.dart';
+import '../receipts/photo_picker.dart';
+import 'account_picture.dart';
 import 'day_dialog.dart';
 import 'nickname.dart';
 
@@ -29,11 +35,29 @@ class _AddAccountScreenState extends ConsumerState<AddAccountScreen> {
   late final _number = TextEditingController(text: widget.account?.numberLabel);
   final _numberFocus = FocusNode();
   late int? _readingDay = widget.account?.readingDay;
+  late String _icon = widget.account?.icon ?? '';
+  late String _photo = widget.account?.photo ?? '';
+
+  /// The photo that the saved account has. Any other is deleted with the form.
+  late String _savedPhoto = _photo;
+  late final ReceiptStore _photos;
+
+  /// A photo is on its way.
+  bool _adding = false;
+  String? _photoError;
   bool _saving = false;
   String? _error;
 
   @override
+  void initState() {
+    super.initState();
+    _photos = ref.read(receiptStoreProvider);
+  }
+
+  @override
   void dispose() {
+    // While saving, it is not known yet which photo stays.
+    if (!_saving) _dropUnsavedPhoto();
     _nickname.dispose();
     _number.dispose();
     _numberFocus.dispose();
@@ -55,8 +79,50 @@ class _AddAccountScreenState extends ConsumerState<AddAccountScreen> {
         }
       });
 
+  void _dropUnsavedPhoto() {
+    if (_photo != _savedPhoto) unawaited(_photos.delete(_photo));
+  }
+
+  /// Shows [name] as the photo. The saved one stays until the account is saved.
+  void _setPhoto(String name) {
+    _dropUnsavedPhoto();
+    setState(() {
+      _photo = name;
+      _photoError = null;
+    });
+  }
+
+  Future<void> _addPhoto() async {
+    setState(() => _adding = true);
+    String? error;
+    try {
+      await withPhoto(
+        context,
+        ref,
+        title: t('Photo of the account', 'Litrato ng account'),
+        purpose: PhotoUse.account,
+        use: (path) async {
+          final name = await _photos.add(path);
+          // The user left the form in the meantime.
+          mounted ? _setPhoto(name) : await _photos.delete(name);
+        },
+      );
+    } catch (e) {
+      debugPrint('Could not add the photo: $e');
+      error = t(
+        'The photo could not be added. Please try again.',
+        'Hindi naidagdag ang litrato. Pakisubukan ulit.',
+      );
+    }
+    if (!mounted) return;
+    setState(() {
+      _adding = false;
+      if (error != null) _photoError = error;
+    });
+  }
+
   Future<void> _submit() async {
-    if (_saving) return;
+    if (_saving || _adding) return;
     final invalid = _formKey.currentState!.validateGranularly();
     if (invalid.isNotEmpty) {
       _reveal(() => invalid.first.context);
@@ -69,6 +135,8 @@ class _AddAccountScreenState extends ConsumerState<AddAccountScreen> {
     final messenger = ScaffoldMessenger.of(context);
     final nickname = _nickname.text.trim();
     final error = await _save(nickname, plainAccountNumber(_number.text));
+    if (error == null) _savedPhoto = _photo;
+    if (!mounted) _dropUnsavedPhoto();
     if (error != null && mounted && _isCurrent) {
       setState(() {
         _saving = false;
@@ -77,6 +145,8 @@ class _AddAccountScreenState extends ConsumerState<AddAccountScreen> {
       _reveal(() => _errorKey.currentContext, alignment: 1);
       return;
     }
+    // From here on, closing the form takes care of the photo.
+    _saving = false;
     final done = widget.account == null
         ? t('$nickname added', 'Naidagdag ang $nickname')
         : t('$nickname updated', 'Na-update ang $nickname');
@@ -100,6 +170,8 @@ class _AddAccountScreenState extends ConsumerState<AddAccountScreen> {
             nickname: nickname,
             accountNumber: number,
             readingDay: _readingDay,
+            icon: _icon,
+            photo: _photo,
           ),
         );
       } else {
@@ -108,6 +180,8 @@ class _AddAccountScreenState extends ConsumerState<AddAccountScreen> {
             nickname: nickname,
             accountNumber: number,
             readingDay: _readingDay,
+            icon: _icon,
+            photo: _photo,
           ),
         );
       }
@@ -178,6 +252,20 @@ class _AddAccountScreenState extends ConsumerState<AddAccountScreen> {
                       onSubmitted: _numberFocus.requestFocus,
                     ),
                     _Suggestions(controller: _nickname, enabled: !_saving),
+                    const SizedBox(height: Gap.lg),
+                    AccountPictureField(
+                      nickname: _nickname,
+                      icon: _icon,
+                      photo: _photo,
+                      onIcon: _saving || _adding
+                          ? null
+                          : (kind) => setState(() => _icon = kind.name),
+                      onAddPhoto: _saving || _adding ? null : _addPhoto,
+                      onRemovePhoto: _saving || _adding
+                          ? null
+                          : () => _setPhoto(''),
+                    ),
+                    if (_photoError case final error?) ErrorMessage(error),
                     const SizedBox(height: Gap.lg),
                     TextFormField(
                       controller: _number,
@@ -261,7 +349,7 @@ class _AddAccountScreenState extends ConsumerState<AddAccountScreen> {
             child: SizedBox(
               width: double.infinity,
               child: FilledButton(
-                onPressed: _saving ? null : _submit,
+                onPressed: _saving || _adding ? null : _submit,
                 child: Text(
                   _saving
                       ? t('Saving…', 'Sine-save…')

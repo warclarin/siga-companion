@@ -8,7 +8,7 @@ import '../../core/widgets/app_logo.dart';
 import '../../core/widgets/surfaces.dart';
 
 /// Keep the same as in pubspec.yaml; a test compares them.
-const _version = '1.2.0';
+const _version = '1.3.0';
 
 /// Adds the font to the licenses page. Flutter lists only packages by itself.
 void registerFontLicense() => LicenseRegistry.addLicense(

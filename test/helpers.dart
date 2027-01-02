@@ -38,7 +38,6 @@ Bill bill(
   double? kwh,
   bool paid = false,
   DateTime? paidDate,
-  String reference = '',
   String receipt = '',
   String note = '',
 }) => Bill(
@@ -50,7 +49,6 @@ Bill bill(
   kwh: kwh,
   paid: paid,
   paidDate: paidDate,
-  reference: reference,
   receipt: receipt,
   note: note,
 );
@@ -106,7 +104,7 @@ class FakePhotos implements PhotoPicker {
   final discarded = <String>[];
 
   @override
-  Future<String?> pick({required bool camera, bool forScan = false}) async {
+  Future<String?> pick({required bool camera, required PhotoUse use}) async {
     asked.add(camera ? 'camera' : 'gallery');
     if (fails) throw Exception('No camera here.');
     return next;

@@ -303,7 +303,7 @@ void main() {
       final files = FakeFiles()..tooLarge = true;
       await _pump(tester, files, bills: [paid], receipts: receipts);
       await _tap(tester, 'Save a backup');
-      expect(find.textContaining('too many receipt photos'), findsOneWidget);
+      expect(find.textContaining('too many photos'), findsOneWidget);
     });
 
     testWidgets('come back under a new name, and the old ones go', (

@@ -40,15 +40,18 @@ Future<String?> saveBackup(WidgetRef ref) async {
         accounts: accounts,
         bills: bills,
         savedAt: now,
-        photos: await receipts.readAll(receiptsOf(bills)),
+        photos: await receipts.readAll({
+          ...receiptsOf(bills),
+          ...accountPhotosOf(accounts),
+        }),
       ).encode(),
     );
     if (!saved) return null;
   } on BackupTooLargeException {
     return t(
-      'There are too many receipt photos for one backup. Remove some '
+      'There are too many photos for one backup. Remove some '
           'and try again.',
-      'Masyadong marami ang litrato ng resibo para sa isang backup. Magbawas at subukan ulit.',
+      'Masyadong marami ang litrato para sa isang backup. Magbawas at subukan ulit.',
     );
   } catch (error) {
     debugPrint('Could not save the backup: $error');

@@ -13,6 +13,7 @@ import '../../data/models/new_id.dart';
 import '../../data/receipt_store.dart';
 import '../../providers.dart';
 import '../receipts/ask_photo.dart';
+import '../receipts/photo_picker.dart';
 import '../receipts/receipt_field.dart';
 import '../scan/bill_parser.dart';
 import '../scan/scan_section.dart';
@@ -21,8 +22,6 @@ import 'number_input.dart';
 
 final _firstDate = DateTime(2000);
 final _lastDate = DateTime(2100, 12, 31);
-
-const referenceMaxLength = 40;
 
 /// Adds a bill to an account, or edits [bill] if one is given. Pops with the
 /// billing month once the bill is saved.
@@ -45,7 +44,6 @@ class _BillFormState extends ConsumerState<BillForm> {
   late final _amount = TextEditingController(text: _text(widget.bill?.amount));
   late final _kwh = TextEditingController(text: _text(widget.bill?.kwh));
   late final _note = TextEditingController(text: widget.bill?.note);
-  late final _reference = TextEditingController(text: widget.bill?.reference);
   late DateTime _period =
       widget.bill?.period ?? widget.month ?? _latestFreeMonth();
   late DateTime? _dueDate = widget.bill?.dueDate;
@@ -109,7 +107,6 @@ class _BillFormState extends ConsumerState<BillForm> {
     _amount.dispose();
     _kwh.dispose();
     _note.dispose();
-    _reference.dispose();
     super.dispose();
   }
 
@@ -197,6 +194,7 @@ class _BillFormState extends ConsumerState<BillForm> {
         title: _receipt.isEmpty
             ? t('Add receipt photo', 'Magdagdag ng litrato ng resibo')
             : t('Replace photo', 'Palitan ang litrato'),
+        purpose: PhotoUse.receipt,
         use: (path) async {
           final name = await _receipts.add(path);
           // The user left the form in the meantime.
@@ -228,7 +226,7 @@ class _BillFormState extends ConsumerState<BillForm> {
         context,
         ref,
         title: t('Scan bill', 'I-scan ang bill'),
-        forScan: true,
+        purpose: PhotoUse.scan,
         use: (path) async {
           final lines = await ref.read(billReaderProvider).read(path);
           if (!mounted) return;
@@ -359,7 +357,6 @@ class _BillFormState extends ConsumerState<BillForm> {
       kwh: parseNumber(_kwh.text),
       paid: _paid,
       paidDate: _paidDate,
-      reference: _reference.text.trim(),
       receipt: _receipt,
       note: _note.text.trim(),
     );
@@ -507,31 +504,6 @@ class _BillFormState extends ConsumerState<BillForm> {
                             : formatDate(_paidDate!),
                         onTap: _pickPaidDate,
                         onClear: () => _change(() => _paidDate = null),
-                      ),
-                      TextFormField(
-                        controller: _reference,
-                        maxLength: referenceMaxLength,
-                        // The limit only matters to someone close to it.
-                        buildCounter:
-                            (
-                              _, {
-                              required currentLength,
-                              required isFocused,
-                              required maxLength,
-                            }) => currentLength < 30
-                            ? null
-                            : Text('$currentLength/$maxLength'),
-                        autocorrect: false,
-                        enableSuggestions: false,
-                        textInputAction: TextInputAction.done,
-                        decoration: InputDecoration(
-                          labelText: t('Reference number', 'Reference number'),
-                          helperText: t(
-                            'From your GCash or Maya receipt, if any.',
-                            'Mula sa resibo mo sa GCash o Maya, kung mayroon.',
-                          ),
-                          helperMaxLines: 3,
-                        ),
                       ),
                       if (_photoError case final error?) ErrorMessage(error),
                       ReceiptField(

@@ -4,7 +4,7 @@ import '../../core/language.dart';
 import '../../core/theme.dart';
 import '../../core/widgets/surfaces.dart';
 import '../../data/models/saved_account.dart';
-import 'nickname.dart';
+import 'account_picture.dart';
 
 /// Asks which of [accounts] a new bill is for. Null if the user backs out.
 Future<SavedAccount?> chooseAccount(
@@ -37,9 +37,10 @@ Future<SavedAccount?> chooseAccount(
               horizontal: Gap.lg,
               vertical: Gap.xs,
             ),
-            leading: IconTile(
-              AccountKind.of(account.nickname).icon,
-              color: AccountKind.of(account.nickname).color,
+            leading: AccountPicture(
+              nickname: account.nickname,
+              icon: account.icon,
+              photo: account.photo,
               size: 40,
             ),
             title: Text(

@@ -5,7 +5,7 @@ import 'models/bill.dart';
 import 'models/saved_account.dart';
 import 'receipt_store.dart';
 
-/// Every account, bill and receipt photo, as kept in a file the user saves.
+/// Every account, bill and photo, as kept in a file the user saves.
 class Backup {
   const Backup({
     required this.accounts,
@@ -54,12 +54,13 @@ class Backup {
   final List<Bill> bills;
   final DateTime savedAt;
 
-  /// By the name that [Bill.receipt] has.
+  /// By the name that [Bill.receipt] or [SavedAccount.photo] has.
   final Map<String, Uint8List> photos;
 
   String encode() {
     final ids = {for (final account in accounts) account.id};
     final used = {
+      for (final account in accounts) account.photo,
       for (final bill in bills)
         if (ids.contains(bill.accountId)) bill.receipt,
     };
@@ -115,7 +116,17 @@ class Backup {
     };
     final used = <String>{};
     return Backup(
-      accounts: [for (final a in accounts) _account(a)],
+      accounts: [
+        for (final a in accounts)
+          switch (_account(a)) {
+            final account
+                when account.photo.isEmpty ||
+                    included.containsKey(account.photo) &&
+                        used.add(account.photo) =>
+              account,
+            final account => account.withPhoto(''),
+          },
+      ],
       bills: [
         for (final b in bills)
           switch (Bill.fromJson(b as Map<String, dynamic>)) {

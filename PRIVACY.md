@@ -6,9 +6,9 @@ For the SIGA Companion app on Android. Last changed: January 2, 2027.
 
 ## What the app keeps
 
-The accounts and bills you enter, the notes, reference numbers and receipt
-photos you add to them, and your settings. They are kept in the app's private
-storage on your phone. The developer can't see them.
+The accounts and bills you enter, the notes and photos you add to them, and your
+settings. They are kept in the app's private storage on your phone. The developer
+can't see them.
 
 ## No internet access
 
@@ -28,7 +28,8 @@ Only when you choose it:
   pay there, under their privacy policies. SIGA Companion doesn't see your
   payment.
 - **Your phone's own backup.** If it is on, Android may include the app's data.
-  You can turn it off in your phone's settings.
+  Photos are left out of its online copy. You can turn it off in your phone's
+  settings.
 
 ## Photos
 

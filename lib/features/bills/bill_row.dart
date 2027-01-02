@@ -17,7 +17,6 @@ class BillRow extends StatelessWidget {
     required this.onSetPaid,
     required this.onDelete,
     this.onShare,
-    this.onAddReference,
     this.onViewReceipt,
   });
 
@@ -30,9 +29,6 @@ class BillRow extends StatelessWidget {
 
   /// Null leaves "Share" out of the menu.
   final VoidCallback? onShare;
-
-  /// Offers to add the payment's reference number. Null leaves the offer out.
-  final VoidCallback? onAddReference;
 
   /// Null for a bill without a photo of its receipt.
   final VoidCallback? onViewReceipt;
@@ -92,26 +88,16 @@ class BillRow extends StatelessWidget {
           ),
         ],
       ),
-      if (onAddReference != null || onViewReceipt != null)
+      if (onViewReceipt case final onViewReceipt?)
         Padding(
           padding: const EdgeInsets.fromLTRB(Gap.xs, 0, Gap.md, Gap.sm),
-          child: Wrap(
-            children: [
-              if (onViewReceipt != null)
-                TextButton.icon(
-                  onPressed: onViewReceipt,
-                  icon: const Icon(Icons.receipt_long_outlined),
-                  label: Text(t('Receipt', 'Resibo')),
-                ),
-              if (onAddReference != null)
-                TextButton.icon(
-                  onPressed: onAddReference,
-                  icon: const Icon(Icons.add),
-                  label: Text(
-                    t('Add reference number', 'Magdagdag ng reference number'),
-                  ),
-                ),
-            ],
+          child: Align(
+            alignment: AlignmentDirectional.centerStart,
+            child: TextButton.icon(
+              onPressed: onViewReceipt,
+              icon: const Icon(Icons.receipt_long_outlined),
+              label: Text(t('Receipt', 'Resibo')),
+            ),
           ),
         ),
       if (!bill.paid)
@@ -183,7 +169,6 @@ class _BillSummary extends StatelessWidget {
           t('Paid ${formatDate(date)}', 'Binayaran noong ${formatDate(date)}')
         else
           t('Paid', 'Bayad na'),
-      if (bill.paid && bill.reference.isNotEmpty) 'Ref. ${bill.reference}',
       if (!bill.paid)
         if (bill.dueDate case final date?)
           t('Due ${formatDate(date)}', 'Due sa ${formatDate(date)}'),

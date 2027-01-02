@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../core/language.dart';
 import '../../core/theme.dart';
 import '../../providers.dart';
+import 'photo_picker.dart';
 
 enum _Source { camera, gallery, lost }
 
@@ -13,7 +14,7 @@ Future<bool> withPhoto(
   BuildContext context,
   WidgetRef ref, {
   required String title,
-  bool forScan = false,
+  required PhotoUse purpose,
   required Future<void> Function(String path) use,
 }) async {
   final picker = ref.read(photoPickerProvider);
@@ -29,7 +30,7 @@ Future<bool> withPhoto(
   if (source == null) return false;
   final path = source == _Source.lost
       ? lost
-      : await picker.pick(camera: source == _Source.camera, forScan: forScan);
+      : await picker.pick(camera: source == _Source.camera, use: purpose);
   if (path == null) return false;
   try {
     await use(path);
